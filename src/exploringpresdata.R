@@ -1,5 +1,6 @@
 library(tidyverse)
 library(jsonlite)
+library(dplyr)
 
 pres_data<-fromJSON(file="data/pres/presidency.json",flatten=TRUE)
 
@@ -30,3 +31,11 @@ all_documents <- bind_rows(
 
 table(all_documents$president)
 table(all_documents$category)
+
+
+#working stuff out
+table(all_documents[all_documents$president=="Andrew Johnson",]$category)
+
+doc_per_pres<-all_documents |> group_by(president) |> summarise(count=n())
+cat_per_pres<-all_documents |> group_by(president,category) |> summarise(count=n()) |> arrange(president,category)
+
