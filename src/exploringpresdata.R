@@ -1,41 +1,114 @@
 library(tidyverse)
 library(jsonlite)
 library(dplyr)
+library(stringr)
+library(ggplot2)
+library(treemap)
 
 pres_data<-fromJSON(file="data/pres/presidency.json",flatten=TRUE)
 
-extract_documents <- function(president_name, documents) {
-  written_docs <- documents$Written
+# Define a function to extract documents for different categories
+extract_documents <- function(president_name, documents, doc_category) {
+  docs <- documents[[doc_category]]
   
-  # Create a tibble for written documents
-  written_tibble <- tibble(
+  # Check if docs is NULL or empty
+  if (is.null(docs) || length(docs) == 0) {
+    return(tibble())
+  }
+  
+  # Ensure all fields exist and are consistent
+  tibble(
     president = president_name,
-    category = sapply(written_docs, function(doc) doc$category),
-    subcategory = sapply(written_docs, function(doc) doc$subcategory),
-    title = sapply(written_docs, function(doc) doc$title),
-    pid = sapply(written_docs, function(doc) doc$pid),
-    content = sapply(written_docs, function(doc) doc$content),
-    document_date = sapply(written_docs, function(doc) doc$document_date)
+    category = sapply(docs, function(doc) as.character(doc$category)),
+    subcategory = sapply(docs, function(doc) if (!is.null(doc$subcategory)) as.character(doc$subcategory) else NA),
+    title = sapply(docs, function(doc) if (!is.null(doc$title)) doc$title else NA),
+    pid = sapply(docs, function(doc) if (!is.null(doc$pid)) doc$pid else NA),
+    content = sapply(docs, function(doc) if (!is.null(doc$content)) doc$content else NA),
+    document_date = sapply(docs, function(doc) if (!is.null(doc$document_date)) doc$document_date else NA)
   )
-  
-  return(written_tibble)
 }
 
+# Extract documents for all categories and bind them together
 all_documents <- bind_rows(
   lapply(names(pres_data), function(president_name) {
-    extract_documents(president_name, pres_data[[president_name]])
+    bind_rows(lapply(categories, function(category) {
+      extract_documents(president_name, pres_data[[president_name]], category)
+    }))
   })
 )
 
-#all_documents is now flattened data
-
-table(all_documents$president)
+#what is this data?
+#----------------
+table(all_documents$president)#wash->obama2ndterm
+#-------------------------------
 table(all_documents$category)
+#what kinds of categories are there?
+subcat_per_cat<-all_documents |> group_by(category,subcategory) |> summarise(cnt=n())
+#--------------
+#fun searches:
+#--------------
+#documents per president
+doc_per_pres<-all_documents |> 
+  group_by(president) |> summarise(count=n())
+cat_per_pres<-all_documents |> 
+  group_by(president,category) |> summarise(count=n()) |> arrange(president,category)
+
+ggplot(doc_per_pres,aes(x=president,y=log(count),fill = ifelse(log(count) > 7, "Highest", "Others"))) +
+  geom_bar(stat='identity') + 
+  coord_flip() +
+  scale_fill_manual(values = c("Highest" = "orange", "Others" = "darkgrey"), guide = "none") +
+  labs(title='Number of Documents per President',x='President',y='Log Count')
 
 
-#working stuff out
-table(all_documents[all_documents$president=="Andrew Johnson",]$category)
+#grab documents where in content contains the word 'tariff'
+tariff_mention <- all_documents |>
+  filter(str_detect(content, regex("tariff", ignore_case = TRUE)))
 
-doc_per_pres<-all_documents |> group_by(president) |> summarise(count=n())
-cat_per_pres<-all_documents |> group_by(president,category) |> summarise(count=n()) |> arrange(president,category)
+tariff_mention |> ggplot(aes(x=president)) + geom_bar(stat='count') + coord_flip() + 
+  labs(title="Number of Tariff Mentions over Presidency",x="President",y="Count")
 
+# Count the number of docs per president per year and month
+doc_by_yr <- all_documents |>
+  mutate(year = format(as.Date(document_date),"%Y")) |>
+  group_by(president,year) |>
+  summarise(count=n())
+
+ggplot(doc_by_yr, aes(x = as.Date(paste0(year, "-01-01")), y = count)) +
+  geom_line() +
+  labs(title = "Document Count per Year",
+       x = "Year",
+       y = "Document Count") + 
+  scale_x_date(date_breaks = "8 years", date_labels = "%Y")
+#---------------------------------
+#avg. monthly document count
+mo_doc_cnt<-all_documents |>
+        mutate(yr_mo = format(as.Date(document_date),"%Y-%m")) |>
+        group_by(yr_mo) |>
+        summarise(cnt=n())
+mo_doc_cnt$yr_mo <- as.Date(paste0(mo_doc_cnt$yr_mo, "-01"))
+# Extract month as a factor with levels ordered from January to December
+mo_doc_cnt$month <- factor(format(mo_doc_cnt$yr_mo, "%b"), levels = month.abb)
+
+mo_doc_cnt |> group_by(month) |>
+  summarise(avg_count = mean(cnt)) |>
+  ggplot(aes(x = month, y = avg_count)) +
+      geom_bar(stat = "identity", fill = "skyblue") +
+      labs(
+        title = "Average Monthly Count of Documents",
+        x = "Month",
+        y = "Average Count"
+      ) +
+      theme_minimal()
+
+#----------------------------------
+#number of messages per president
+documents_to_who<-all_documents |> 
+  group_by(president,category,subcategory) |> 
+  summarise(count=n()) 
+
+#vetos per president
+vetos_per_pres<-all_documents |> #these don't align with a google search
+  filter(str_detect(subcategory, regex("veto", ignore_case = TRUE))) |>
+  group_by(president) |>
+  summarise(count=n()) |>
+  arrange(count)
