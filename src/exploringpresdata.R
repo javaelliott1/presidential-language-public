@@ -3,7 +3,6 @@ library(jsonlite)
 library(dplyr)
 library(stringr)
 library(ggplot2)
-library(treemap)
 
 pres_data<-fromJSON(file="data/pres/presidency.json",flatten=TRUE)
 
@@ -112,3 +111,13 @@ vetos_per_pres<-all_documents |> #these don't align with a google search
   group_by(president) |>
   summarise(count=n()) |>
   arrange(count)
+
+#topics
+crime<-all_documents |> filter(str_detect(content,regex("crime",ignore_case=TRUE)))
+healthcare<-all_documents|> filter(str_detect(content,regex("healthcare",ignore_case=TRUE)))
+vaccine<-all_documents |> filter(str_detect(content,regex("vaccine",ignore_case=TRUE)))
+immigration<-all_documents |> filter(str_detect(content,regex("immigra",ignore_case=TRUE)))
+scandal<-all_documents |> filter(str_detect(content,regex("scandal",ignore_case=TRUE)))
+
+keyword_metadata<-cbind(count=c(nrow(crime),nrow(healthcare),nrow(vaccine),nrow(immigration),nrow(scandal),nrow(tariff_mention)),
+      topic=c("crime","healthcare","vaccine","immigration","scandal","tariff"))
