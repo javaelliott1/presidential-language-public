@@ -3,6 +3,8 @@ library(jsonlite)
 library(dplyr)
 library(stringr)
 library(ggplot2)
+library(tidytext)
+
 
 pres_data<-fromJSON(file="data/pres/presidency.json",flatten=TRUE)
 
@@ -26,6 +28,7 @@ extract_documents <- function(president_name, documents, doc_category) {
     document_date = sapply(docs, function(doc) if (!is.null(doc$document_date)) doc$document_date else NA)
   )
 }
+categories<-c("Written","Oral","Debates","E.O.P.","OMB","Party Platforms")
 
 # Extract documents for all categories and bind them together
 all_documents <- bind_rows(
@@ -48,50 +51,64 @@ subcat_per_cat<-all_documents |> group_by(category,subcategory) |> summarise(cnt
 #--------------
 #documents per president
 doc_per_pres<-all_documents |> 
-  group_by(president) |> summarise(count=n())
+  group_by(president) |> summarise(count=n()) |> arrange(desc(count))
+
+ggplot(doc_per_pres, aes(x = factor(president, levels = rev(president)),
+                         y = count,
+                         fill = ifelse(log(count) > 7, "Highest", "Others"))) +
+  geom_bar(stat = 'identity') + 
+  coord_flip() +
+  scale_fill_manual(values = c("Highest" = "orange", "Others" = "darkgrey")) +
+  scale_y_continuous(trans = 'log10', labels = scales::comma) +
+  labs(title = 'Number of Documents per President', x = 'President', y = 'Log Count',fill="Top 14")
+
+
 cat_per_pres<-all_documents |> 
   group_by(president,category) |> summarise(count=n()) |> arrange(president,category)
 
-ggplot(doc_per_pres,aes(x=president,y=log(count),fill = ifelse(log(count) > 7, "Highest", "Others"))) +
-  geom_bar(stat='identity') + 
-  coord_flip() +
-  scale_fill_manual(values = c("Highest" = "orange", "Others" = "darkgrey"), guide = "none") +
-  labs(title='Number of Documents per President',x='President',y='Log Count')
-
-
+#tariffmentionvisual
 #grab documents where in content contains the word 'tariff'
 tariff_mention <- all_documents |>
   filter(str_detect(content, regex("tariff", ignore_case = TRUE)))
 
-tariff_mention |> ggplot(aes(x=president)) + geom_bar(stat='count') + coord_flip() + 
-  labs(title="Number of Tariff Mentions over Presidency",x="President",y="Count")
+toptariffmention<-names(sort(table(tariff_mention$president), decreasing=TRUE))[1:5]
+tariff_mention |> ggplot(aes(x=factor(president, levels=names(sort(table(president), decreasing=F)))))+ 
+  geom_bar(stat='count',aes(fill=ifelse(president %in% toptariffmention,"top","other"))) + 
+  coord_flip() +
+  scale_fill_manual(values=c("top"="orange","other"="darkgrey")) + 
+  labs(title="Number of Tariff Mentions over Presidency",x="President",y="Count",fill="Top 5")
 
 # Count the number of docs per president per year and month
 doc_by_yr <- all_documents |>
   mutate(year = format(as.Date(document_date),"%Y")) |>
-  group_by(president,year) |>
+  group_by(year) |>
   summarise(count=n())
 
 ggplot(doc_by_yr, aes(x = as.Date(paste0(year, "-01-01")), y = count)) +
   geom_line() +
+  geom_vline(xintercept=1978,color='red',linetype='dashed')+#PRA Act 1978
   labs(title = "Document Count per Year",
        x = "Year",
        y = "Document Count") + 
   scale_x_date(date_breaks = "8 years", date_labels = "%Y")
+
 #---------------------------------
+
 #avg. monthly document count
 mo_doc_cnt<-all_documents |>
         mutate(yr_mo = format(as.Date(document_date),"%Y-%m")) |>
-        group_by(yr_mo) |>
+        group_by(category,yr_mo) |>
         summarise(cnt=n())
+
 mo_doc_cnt$yr_mo <- as.Date(paste0(mo_doc_cnt$yr_mo, "-01"))
 # Extract month as a factor with levels ordered from January to December
 mo_doc_cnt$month <- factor(format(mo_doc_cnt$yr_mo, "%b"), levels = month.abb)
 
-mo_doc_cnt |> group_by(month) |>
+mo_doc_cnt |> group_by(category,month) |>
   summarise(avg_count = mean(cnt)) |>
   ggplot(aes(x = month, y = avg_count)) +
-      geom_bar(stat = "identity", fill = "skyblue") +
+      geom_bar(stat = "identity", fill = "skyblue") + 
+      facet_grid(category ~ .) +
       labs(
         title = "Average Monthly Count of Documents",
         x = "Month",
@@ -113,6 +130,7 @@ vetos_per_pres<-all_documents |> #these don't align with a google search
   arrange(count)
 
 #topics
+
 crime<-all_documents |> filter(str_detect(content,regex("crime",ignore_case=TRUE)))
 healthcare<-all_documents|> filter(str_detect(content,regex("healthcare",ignore_case=TRUE)))
 vaccine<-all_documents |> filter(str_detect(content,regex("vaccine",ignore_case=TRUE)))
