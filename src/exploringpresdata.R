@@ -5,12 +5,18 @@ library(tidytext)
 
 pres_data <- fromJSON("data/pres/presidency.json", flatten = F)
 
+
+as_tibble(pres_data) |>
+  pivot_longer(everything(), names_to = "president", values_to = "vals") |>
+  hoist(vals,category="category")
+
 all_documents <- as_tibble(pres_data) |>
   pivot_longer(everything(), names_to = "president", values_to = "records") |>
   unnest_wider(records) |>
   unnest_longer(c(category, subcategory, title, pid, content, document_date))
 # sum(table(all_documents$pid) >= 2) returns 0 so no repeats
 
+# Making doctype column
 # mark oral vs written vs debate documents
 oral_categories <- sapply(names(pres_data), FUN = function(pres) unique(pres_data[[pres]]$Oral$category)) |>
   unlist(use.names = F) |>
@@ -23,8 +29,8 @@ written_categories <- sapply(names(pres_data), FUN = function(pres) unique(pres_
 all_documents$doctype <- case_when(
   all_documents$category %in% oral_categories ~ "Oral",
   all_documents$category %in% written_categories ~ "Written",
-  all_documents$category == "General Election" ~ "Debate"
-)
+  all_documents$category == "General Election" ~ "Debate",
+)#leaves no NA values in column
 
 # what is this data?
 #----------------
@@ -45,9 +51,10 @@ doc_per_pres <- all_documents |>
   arrange(desc(count))
 
 ggplot(doc_per_pres, aes(
-  x = factor(president, levels = rev(president)),
-  y = count,
-  fill = ifelse(log(count) > 7, "Highest", "Others"))) +
+  x    = factor(president, levels = rev(president)),
+  y    = count,
+  fill = ifelse(log(count) > 7, "Highest", "Others")
+)) +
   geom_bar(stat = "identity") +
   coord_flip() +
   scale_fill_manual(values = c("Highest" = "orange", "Others" = "darkgrey")) +
@@ -83,8 +90,8 @@ ggplot(doc_by_yr, aes(x = as.Date(paste0(year, "-01-01")), y = count)) +
   geom_vline(xintercept = 1978, color = "red", linetype = "dashed") + # PRA Act 1978
   labs(
     title = "Document Count per Year",
-    x = "Year",
-    y = "Document Count"
+    x     = "Year",
+    y     = "Document Count"
   ) +
   scale_x_date(date_breaks = "8 years", date_labels = "%Y")
 
@@ -108,10 +115,10 @@ mo_doc_cnt |>
   facet_grid(category ~ .) +
   labs(
     title = "Average Monthly Count of Documents",
-    x = "Month",
-    y = "Average Count"
+    x     = "Month",
+    y     = "Average Count"
   ) +
-  theme_minimal()
+    theme_minimal()
 
 #----------------------------------
 # number of messages per president
@@ -126,15 +133,64 @@ vetos_per_pres <- all_documents |> # these don't align with a google search
   summarise(count = n()) |>
   arrange(count)
 
-# topics
+#vaccine     <- all_documents |> filter(str_detect(content, regex("vaccine", ignore_case = TRUE)))
+#immigration <- all_documents |> filter(str_detect(content, regex("immigra", ignore_case = TRUE)))
+#scandal     <- all_documents |> filter(str_detect(content, regex("scandal", ignore_case = TRUE)))
+#war
+#tariffs
+#race
+#partynames(dem/rep)
+#x5 more
 
-crime <- all_documents |> filter(str_detect(content, regex("crime", ignore_case = TRUE)))
-healthcare <- all_documents |> filter(str_detect(content, regex("healthcare", ignore_case = TRUE)))
-vaccine <- all_documents |> filter(str_detect(content, regex("vaccine", ignore_case = TRUE)))
-immigration <- all_documents |> filter(str_detect(content, regex("immigra", ignore_case = TRUE)))
-scandal <- all_documents |> filter(str_detect(content, regex("scandal", ignore_case = TRUE)))
+flag_keyword <- function(colname,query){
+  str_detect({{colname}},regex(query,ignore_case=T))
+}
 
-keyword_metadata <- cbind(
-  count = c(nrow(crime), nrow(healthcare), nrow(vaccine), nrow(immigration), nrow(scandal), nrow(tariff_mention)),
-  topic = c("crime", "healthcare", "vaccine", "immigration", "scandal", "tariff")
-)
+keyword_matches<- all_documents |>
+  mutate(
+    has_vaccine        = flag_keyword(content,"vaccine|drug|booster|immuniz"),
+    has_immigration    = flag_keyword(content, "immigr|border|asylum|migrant|deport"),
+    has_healthcare     = flag_keyword(content,"healthcare|doctor|medic|prescrip|insuran|hospital"),
+    has_scandal        = flag_keyword(content,"scandal|corrupt|fraud|bribe|cover[- ]?up"),
+    has_war            = flag_keyword(content, "war|conflict|invasion|military|troop"),
+    has_tariff         = flag_keyword(content,"tariff|trade[- ]?war|import|export|sanction"),
+    has_race           = flag_keyword(content,"race|racism|ethnic|minority|discriminat"),
+    has_party_mention  = flag_keyword(content,"democrat|republican|gop|liberal|conservative"),
+    has_abortion       = flag_keyword(content, "abortion|pro[- ]?life|pro[- ]?choice|roe|planned[- ]?parenthood"),
+    has_gun_control    = flag_keyword(content,"gun|firearm|shooting|second[- ]?amendment"),
+    has_climate_change = flag_keyword(content,"climate|carbon|emission|global[- ]?warming|green[- ]?energy"),
+    has_election       = flag_keyword(content, "vote|ballot|election|fraud|voter"),
+    has_lgtq_rights    = flag_keyword(content,"lgbt|gay|trans|pride|marriage[- ]?equality"),
+    has_tax            = flag_keyword(content,"tax|income[- ]?tax|corporate[- ]?tax|IRS|deduction"),
+    has_free_speech    = flag_keyword(content,"speech|censor|ban|first[- ]?amendment|moderation"),
+    has_diplomacy      = flag_keyword(content,"diplomacy|foreign[- ]?policy|alliance|embassy|treaty")
+  )
+
+keyword_matches |> 
+  summarise(across(starts_with("has_"), ~ sum(.))) |>
+  pivot_longer(everything(), names_to = "keyword", values_to = "count") |>
+  ggplot(aes(y = keyword, x = count)) +
+  geom_bar(stat = "identity")
+
+
+#time series
+#-----------
+keyword_matches |> group_by(year=year(document_date)) |>
+  summarise(across(starts_with("has_"), ~ sum(.))) |>
+  pivot_longer(cols = starts_with("has_"), names_to = "keyword", values_to = "count") |> 
+  ggplot(aes(x = year, y = count, color = keyword)) + geom_line() + 
+  facet_wrap(~ keyword, scales="free_y") +
+  labs(title = "Keyword Matches Over Time", x = "Year", y = "Count") +
+  theme_minimal()
+
+
+keyword_matches |> group_by(year=year(document_date)) |>
+  summarise(across(starts_with("has_"), ~ sum(.))) |>
+  pivot_longer(cols = starts_with("has_"), names_to = "keyword", values_to = "count") |> 
+  ggplot(aes(x = year, y = count, color = keyword)) + geom_line() +
+  labs(title = "Keyword Matches Over Time", x = "Year", y = "Count") +
+  theme_minimal()
+#-----------
+
+
+
