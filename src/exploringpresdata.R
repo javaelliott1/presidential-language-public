@@ -1,7 +1,7 @@
 library(tidyverse)
 library(jsonlite)
 library(tidytext)
-
+library(viridis)
 
 pres_data <- fromJSON("data/pres/presidency.json", flatten = F)
 
@@ -156,15 +156,15 @@ keyword_matches<- all_documents |>
     has_tariff         = flag_keyword(content,"tariff|trade[- ]?war|import|export|sanction"),
     has_race           = flag_keyword(content,"race|racism|ethnic|minority|discriminat"),
     has_party_mention  = flag_keyword(content,"democrat|republican|gop|liberal|conservative"),
-    has_abortion       = flag_keyword(content, "abortion|pro[- ]?life|pro[- ]?choice|roe|planned[- ]?parenthood"),
+    has_abortion       = flag_keyword(content, "abortion|pro[- ]?life|pro[- ]?choice|planned[- ]?parenthood"),
     has_gun_control    = flag_keyword(content,"gun|firearm|shooting|second[- ]?amendment"),
     has_climate_change = flag_keyword(content,"climate|carbon|emission|global[- ]?warming|green[- ]?energy"),
     has_election       = flag_keyword(content, "vote|ballot|election|fraud|voter"),
-    has_lgtq_rights    = flag_keyword(content,"lgbt|gay|trans|pride|marriage[- ]?equality"),
+    has_lgtq           = flag_keyword(content,"lgbt|gay|trans|pride|marriage[- ]?equality"),
     has_tax            = flag_keyword(content,"tax|income[- ]?tax|corporate[- ]?tax|IRS|deduction"),
     has_free_speech    = flag_keyword(content,"speech|censor|ban|first[- ]?amendment|moderation"),
     has_diplomacy      = flag_keyword(content,"diplomacy|foreign[- ]?policy|alliance|embassy|treaty")
-  )
+  ) #regex: word[and either - or a space]zero or more occurences
 
 keyword_matches |> 
   summarise(across(starts_with("has_"), ~ sum(.))) |>
@@ -175,7 +175,9 @@ keyword_matches |>
 
 #time series
 #-----------
-keyword_matches |> group_by(year=year(document_date)) |>
+keyword_matches |> 
+  filter(category %in% c("Address","Messages","Proclamations")) |> #control for similar documents 1800s vs. present
+  group_by(year=year(document_date)) |> 
   summarise(across(starts_with("has_"), ~ sum(.))) |>
   pivot_longer(cols = starts_with("has_"), names_to = "keyword", values_to = "count") |> 
   ggplot(aes(x = year, y = count, color = keyword)) + geom_line() + 
@@ -184,13 +186,44 @@ keyword_matches |> group_by(year=year(document_date)) |>
   theme_minimal()
 
 
-keyword_matches |> group_by(year=year(document_date)) |>
+keyword_matches |> 
+  filter(category %in% c("Address","Messages","Proclamations")) |>
+  group_by(year=year(document_date)) |>
   summarise(across(starts_with("has_"), ~ sum(.))) |>
   pivot_longer(cols = starts_with("has_"), names_to = "keyword", values_to = "count") |> 
   ggplot(aes(x = year, y = count, color = keyword)) + geom_line() +
   labs(title = "Keyword Matches Over Time", x = "Year", y = "Count") +
   theme_minimal()
+
+
+#number of documents which mention a topic (unrestricted)
+keyword_matches |>
+  mutate(subcategory = ifelse(is.na(subcategory), category, subcategory)) |>
+  group_by(year=year(document_date),subcategory) |>
+  summarise(across(starts_with("has_"), ~ sum(.) )) |>
+  pivot_longer(cols = starts_with("has_"), names_to = "keyword", values_to = "count") |>
+  ggplot(aes(x = year, y = count,fill=keyword)) + geom_bar(stat='identity') +
+  facet_wrap(~keyword)+
+  labs(title = "Keyword Matches Over Time", x = "Year", y = "Count") +
+  theme_minimal()
 #-----------
 
+
+#proportion of specific documents which mention a topic bar chart
+keyword_matches |>
+  mutate(subcategory = ifelse(is.na(subcategory), category, subcategory)) |>
+  group_by(year=year(document_date),subcategory) |>
+  summarise(across(starts_with("has_"), ~ sum(.)/n() )) |>
+  pivot_longer(cols=starts_with("has_"),names_to="keyword",values_to="count") |>
+  ggplot(aes(x=year,y=count,fill=keyword)) + geom_bar(stat='identity') +
+  facet_wrap(~ subcategory) + 
+  labs(title = "Number of Topic Mentions Over Time Across Documents",
+       x     = "Year",
+       y     = "Number of Topic Mentions",
+       fill  = "Topic") +
+  theme_minimal() + 
+  scale_fill_viridis(discrete=T)
+#captures time of documentation
+#values don't really matter which i would want to change
 
 
