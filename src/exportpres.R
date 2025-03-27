@@ -2,7 +2,7 @@ library(tidyverse)
 library(jsonlite)
 
 
-pres_data <- fromJSON("~/data/pres/presidency.json", flatten = F)
+pres_data <- fromJSON("data/presidency.json", flatten = F)
 
 as_tibble(pres_data) |>
   pivot_longer(everything(), names_to = "president", values_to = "vals") |>
@@ -31,4 +31,4 @@ all_documents$doctype <- case_when(
 )#leaves no NA values in column
 
 
-write.csv(all_documents,file="allpresdocuments.csv",row.names=F)
+write.csv(all_documents,file="data/allpresdocuments.csv",row.names=F)

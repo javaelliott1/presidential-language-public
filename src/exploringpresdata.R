@@ -133,14 +133,6 @@ vetos_per_pres <- all_documents |> # these don't align with a google search
   summarise(count = n()) |>
   arrange(count)
 
-#vaccine     <- all_documents |> filter(str_detect(content, regex("vaccine", ignore_case = TRUE)))
-#immigration <- all_documents |> filter(str_detect(content, regex("immigra", ignore_case = TRUE)))
-#scandal     <- all_documents |> filter(str_detect(content, regex("scandal", ignore_case = TRUE)))
-#war
-#tariffs
-#race
-#partynames(dem/rep)
-#x5 more
 
 flag_keyword <- function(colname,query){
   str_detect({{colname}},regex(query,ignore_case=T))
@@ -158,11 +150,11 @@ keyword_matches<- all_documents |>
     has_party_mention  = flag_keyword(content,"democrat|republican|gop|liberal|conservative"),
     has_abortion       = flag_keyword(content, "abortion|pro[- ]?life|pro[- ]?choice|planned[- ]?parenthood"),
     has_gun_control    = flag_keyword(content,"gun|firearm|shooting|second[- ]?amendment"),
-    has_climate_change = flag_keyword(content,"climate|carbon|emission|global[- ]?warming|green[- ]?energy"),
+    has_climate_change = flag_keyword(content,"climate|carbon|conservation|global[- ]?warming|green[- ]?energy"),
     has_election       = flag_keyword(content, "vote|ballot|election|fraud|voter"),
-    has_lgtq           = flag_keyword(content,"lgbt|gay|trans|pride|marriage[- ]?equality"),
+    has_lgbtq           = flag_keyword(content,"lgbt|gay|marriage[- ]?equality"),
     has_tax            = flag_keyword(content,"tax|income[- ]?tax|corporate[- ]?tax|IRS|deduction"),
-    has_free_speech    = flag_keyword(content,"speech|censor|ban|first[- ]?amendment|moderation"),
+    has_free_speech    = flag_keyword(content,"speech|censor|ban|first[- ]?amendment"),
     has_diplomacy      = flag_keyword(content,"diplomacy|foreign[- ]?policy|alliance|embassy|treaty")
   ) #regex: word[and either - or a space]zero or more occurences
 
@@ -206,6 +198,36 @@ keyword_matches |>
   facet_wrap(~keyword)+
   labs(title = "Keyword Matches Over Time", x = "Year", y = "Count") +
   theme_minimal()
+
+keyword_matches |> 
+  group_by(president,category) |> 
+  summarise(n=n(), 
+            min_date = min(document_date),
+            .groups="drop_last") |>
+  mutate(min_date = min(min_date)) |>
+  arrange(min_date,category) |>
+  print(n=300)
+
+
+#review document types(messages,proclamations,more common sets)
+#messages: quick submissions or really long arguments/declarations
+#proclamations: medium pieces of text
+#executive order
+#inaugural
+#feels like an email/letter format.
+keyword_matches |> #skim most consistent topics from next visual
+  filter(category=="Messages") |>
+  group_by(president)|>
+  filter(n() > 0) |>
+  sample_n(1) |>
+  pull(content,president)
+
+#measure length of texts
+#subset to subcat types looking at ideological change (goal)
+#to congress and veto especially
+#subcategory consistency over time per pres. 
+#presidential-congressional relationship? (goal)
+
 #-----------
 
 
@@ -227,3 +249,7 @@ keyword_matches |>
 #values don't really matter which i would want to change
 
 
+
+
+#groupby decade or president (first date & last date) or 4th year
+#
