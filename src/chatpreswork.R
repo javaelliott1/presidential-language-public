@@ -1,6 +1,8 @@
 library(ellmer)
 library(dotenv)
 library(tidyverse)
+library(tidytext)
+library(furrr)
 
 #import
 presdata     <- read_csv("data/allpresdocuments.csv")
@@ -20,7 +22,7 @@ tester <- presdata |>
 ###########################Schema Functions#####################################
 create_schema <- function(...){
   type_object(
-    "An assessment of a State of the Union address",
+    "An assessment of a sentence",  #State of the Union address",
     estimate_political_party = type_string("Prediction of president's political party from text"),
     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
 conservative and 5 meaning highly liberal."),
@@ -38,18 +40,18 @@ create_dynamic_schema <- function(topic, topic_data) {
     pull(describe)
   
   type_object(
-    paste("Information about the ", topic, " topic if it is present"),
-    topic_present = type_boolean(paste("true if the document contains discussion about ", topic)),
-    topic_stance  = type_enum(paste("Classification of the document's stance on this topic if ", topic, " is present.
+    paste("Information about the `", topic, "` topic if it is present in the provided text. DO NOT return anything if topic is not present."),
+    topic_stance  = type_enum(paste("Classification of the document's stance on this topic.
       Return 1 if ", stance_descriptions[1],
            " 2 if ", stance_descriptions[2],
            " 3 if ", stance_descriptions[3],
            " 4 if ", stance_descriptions[4],
            " 5 if ", stance_descriptions[5]
     ),
-    values = as.character(seq(1,5)), required=F),
-    topic_stance_explanation = type_string(paste("Justify your stance assessment in 1-2 sentences if ", topic, " is present"),
-                                           required=F)
+    values = as.character(seq(1,5)), required=T),
+    topic_stance_explanation = type_string(paste("Justify your stance assessment in 1-2 sentences if ", topic, " is present. Additionally, quote the relevant text."),
+                                           required=T),
+    .required = FALSE
   )
 }
 ################################################################################
@@ -68,18 +70,58 @@ final_schema <- do.call(create_schema, topic_schemas)
 #programmatic access to gpt
 chat <- chat_openai(model = "gpt-4o-mini")
 
-test_ratings <- tester |> 
-  rowwise() |> 
-  mutate(llmrating = list(chat$extract_data(content, type = final_schema, convert=F)))  
+classify_text <- function(sentence,...){
+  list(chat$extract_data(sentence, type = final_schema, convert=F))
+}
+
+plan(multisession, workers = 3)
+
+set.seed(123)
+small_test <- tester |> 
+  unnest_tokens(output = sentence, input = content, token = "sentences") |>
+  sample_n(5)
+
+result <- small_test |>
+  rowwise() |>
+  future_pmap(classify_text)
+
+#small sentence tester
+small_test |> 
+  unnest_tokens(output = sentence, input = sentence, token = "sentences") |> 
+  rowwise() |>
+  mutate(llmrating = list(result)) |> 
+  unnest(llmrating) |>
+  unnest(llmrating) |>
+  unnest_wider(llmrating) |>
+  #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
+  unnest_wider(starts_with("topic_"),names_sep = '_') |> 
+  pivot_longer(
+    cols = ends_with("topic_stance") |  
+      ends_with("topic_stance_explanation"), 
+    names_to = c("topic", ".value"),
+    names_transform=~str_remove(.,".*_"),
+    names_pattern = "(.*)_topic_(.*)"
+  ) |>
+  View("small tester")
+
+############################separate###############################
+#by speech
+# test_ratings <- tester |> 
+#   rowwise() |> 
+#   mutate(llmrating = list(chat$extract_data(content, type = final_schema, convert=F)))  
 
 #Views
-
-#not working. it doesn't like that topic_h and topic_u have same-named subcolumns
-test_ratings |> 
+sentence_tester |> 
   unnest_wider(llmrating) |>
-  select(president,category,topic_healthcare,topic_unions) |>
-  unnest_wider(starts_with("topic_")) |>
-  View()
-
+  #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
+  unnest_wider(starts_with("topic_"),names_sep = '_') |> 
+  pivot_longer(
+    cols = ends_with("topic_stance") |  
+           ends_with("topic_stance_explanation"), 
+    names_to = c("topic", ".value"),
+    names_transform=~str_remove(.,".*_"),
+    names_pattern = "(.*)_topic_(.*)"
+  ) |>
+  View("Stance Ratings for Tester")
 
 
