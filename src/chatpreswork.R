@@ -8,10 +8,6 @@ library(furrr)
 presdata     <- read_csv("data/allpresdocuments.csv")
 topicstances <- read_csv("data/topicstances.csv")
 
-  presdata |> 
-  sample_n(100) |>
-  View()
-
 tester <- presdata |> 
   filter(subcategory == "State of the Union") |>
   group_by(president) |>
@@ -23,9 +19,9 @@ tester <- presdata |>
 create_schema <- function(...){
   type_object(
     "An assessment of a sentence",  #State of the Union address",
-    estimate_political_party = type_string("Prediction of president's political party from text"),
+    estimate_political_party = type_string("Prediction of president's political party from the text"),
     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
-conservative and 5 meaning highly liberal."),
+conservative and 5 meaning highly liberal. DO NOT return anything if uncertain on political ideology due to vagueness"),
     estimate_political_rating_explanation = type_string("Provide a concise 1-2 sentence justification for the rating, focusing on key indicators in the text"),
     ...
   )
@@ -71,8 +67,9 @@ final_schema <- do.call(create_schema, topic_schemas)
 chat <- chat_openai(model = "gpt-4o-mini")
 
 classify_text <- function(sentence,...){
+  #list(sentence,11,"here's my explanation")
   list(chat$extract_data(sentence, type = final_schema, convert=F))
-}
+} #changing to create_schema to get only initial cols
 
 plan(multisession, workers = 3)
 
@@ -83,14 +80,11 @@ small_test <- tester |>
 
 result <- small_test |>
   rowwise() |>
-  future_pmap(classify_text)
+  future_pmap(classify_text) 
 
 #small sentence tester
 small_test |> 
-  unnest_tokens(output = sentence, input = sentence, token = "sentences") |> 
-  rowwise() |>
-  mutate(llmrating = list(result)) |> 
-  unnest(llmrating) |>
+  mutate(llmrating = result) |> 
   unnest(llmrating) |>
   unnest_wider(llmrating) |>
   #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
@@ -104,7 +98,7 @@ small_test |>
   ) |>
   View("small tester")
 
-############################separate###############################
+############################separate##############################################
 #by speech
 # test_ratings <- tester |> 
 #   rowwise() |> 

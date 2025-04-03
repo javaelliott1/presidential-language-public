@@ -13,6 +13,12 @@ topicstance <-
           "Unions",              3,                 "Balanced Union and Employer Rights",           "Unions and businesses have equal bargaining power, with laws ensuring fair negotiations.",
           "Unions",              4,                 "Strong Union Rights",                          "Unions have extensive bargaining power, and laws protect workers' ability to organize.",
           "Unions",              5,                 "Syndicalism",                                  "Worker collectives control industries, and all economic decisions are made through unionized labor structures.",
+
+          "Vaccine",             1,                 "Mandatory for All",                            "Vaccines are required for all citizens with no exemptions except for medical reasons.",
+          "Vaccine",             2,                 "Strong Encouragement & Incentives",            "Government strongly encourages vaccination and provides incentives but does not mandate it.",
+          "Vaccine",             3,                 "Personal Choice with Public Health Campaigns", "Individuals decide, but the government runs educational campaigns to promote vaccination.",
+          "Vaccine",             4,                 "Limited Mandates",                             "Vaccines are only required in specific settings like schools and healthcare facilities.",
+          "Vaccine",             5,                 "No Government Involvement",                    "The government plays no role; individuals and businesses determine vaccine policies.",
           
           "LGBTQ",               1,                 "Criminalization of LGBTQ Identities",         "LGBTQ identities are illegal, with criminal penalties for same-sex relationships and gender nonconformity.",
           "LGBTQ",               2,                 "No Legal Protections",                        "LGBTQ people face legal discrimination with no recourse.",
@@ -32,11 +38,59 @@ topicstance <-
           "Tax Distribution",    4,                 "High Progressive Tax",                        "Significant taxation on higher earners and corporations to fund social programs.",
           "Tax Distribution",    5,                 "Wealth Redistribution",                       "Heavy taxation on wealth and income to fund universal social services.",
           
+          "Diplomacy",           1,                 "Isolationism",                                 "Avoids international agreements and minimizes global engagement.",
+          "Diplomacy",           2,                 "Limited International Engagement",             "Selective participation in global affairs to protect national interests.",
+          "Diplomacy",           3,                 "Balanced Diplomacy",                           "A mix of multilateral cooperation and national interest protection.",
+          "Diplomacy",           4,                 "Active Global Leadership",                     "Engages heavily in international alliances and diplomatic efforts.",
+          "Diplomacy",           5,                 "Interventionist Diplomacy",                    "Uses diplomacy aggressively to shape global events in its favor.",
+          
+          "DEIA",                1,                 "No DEIA Policies",                             "No specific government efforts to promote diversity and inclusion.",
+          "DEIA",                2,                 "Minimal DEIA Measures",                        "Limited diversity programs in government and corporations.",
+          "DEIA",                3,                 "Balanced DEIA Approach",                       "Targeted programs to ensure equity while maintaining merit-based systems.",
+          "DEIA",                4,                 "Strong DEIA Initiatives",                      "Robust policies to promote diversity, accessibility, and equity in all sectors.",
+          "DEIA",                5,                 "Mandatory DEIA Compliance",                    "Strict enforcement of diversity and accessibility quotas across all institutions.",
+          
+          "Immigration",         1,                 "Open Borders",                                 "There are no restrictions on immigration, and anyone can move freely into the country.",
+          "Immigration",         2,                 "Expansive Immigration Policy",                 "The country allows high levels of immigration with relatively easy paths to citizenship.",
+          "Immigration",         3,                 "Balanced Immigration Approach",                "A mix of border security and pathways for legal immigration, with moderate quotas.",
+          "Immigration",         4,                 "Restricted Immigration",                       "Strict immigration controls, lower quotas, and increased vetting processes.",
+          "Immigration",         5,                 "Closed Borders",                               "All immigration is effectively halted except in very rare cases.",
+          
+          "War",                 1,                 "Full Pacifism",                                "Complete opposition to war under all circumstances.",
+          "War",                 2,                 "War Only for Defense",                         "The country only engages in war if directly attacked.",
+          "War",                 3,                 "Selective Military Engagement",                "Wars are justified if they serve national interests or humanitarian causes.",
+          "War",                 4,                 "Interventionist Approach",                     "Proactive military action is used to maintain global stability and national security.",
+          "War",                 5,                 "Militaristic Expansionism",                    "Aggressive military expansion to increase territory and power.",
+          
+          "Tariff",              1,                 "No Tariffs (Free Trade)",                      "All imports and exports are tariff-free, promoting global trade.",
+          "Tariff",              2,                 "Minimal Tariffs",                              "Tariffs are used sparingly to protect key domestic industries.",
+          "Tariff",              3,                 "Balanced Trade Approach",                      "Moderate tariffs are applied based on economic conditions and fair trade policies.",
+          "Tariff",              4,                 "High Tariffs for Protectionism",               "Heavy tariffs protect domestic industries from foreign competition.",
+          "Tariff",              5,                 "Isolationist Trade Policy",                    "Extreme tariffs or bans on imports and exports to promote complete self-sufficiency.",
+          
+          "Free Speech",         1,                 "No Limits on Speech",                          "Absolute free speech, including hate speech, without any government restrictions.",
+          "Free Speech",         2,                 "Minimal Restrictions",                         "Few limitations, such as prohibitions on direct incitement to violence.",
+          "Free Speech",         3,                 "Balanced Approach",                            "Protects speech but includes laws against hate speech and misinformation.",
+          "Free Speech",         4,                 "Strict Speech Regulations",                    "Tightly regulated speech to prevent harm, misinformation, and hate speech.",
+          "Free Speech",         5,                 "Government-Controlled Speech",                 "The state controls most public discourse to ensure ideological alignment.",
+          
           "Race",                1,                 "Institutional Discrimination",                 "Explicitly anti-minority policies that enforce segregation or exclusion.",
           "Race",                2,                 "Colorblind Approach",                         "Race is ignored in policymaking, even when disparities exist.",
           "Race",                3,                 "Equal Opportunity but No Affirmative Action", "All individuals are treated equally under the law without special programs.",
           "Race",                4,                 "Targeted Equity Measures",                    "Policies address racial disparities through social programs and education.",
           "Race",                5,                 "Racial Reparations & Redistribution",         "Significant compensation and policies to redress historical racial injustices.",
+          
+          "Abortion",            1,                 "Total Ban",                                    "Abortion is completely illegal in all circumstances.",
+          "Abortion",            2,                 "Severe Restrictions",                          "Only allowed in extreme cases such as risk to the mother’s life.",
+          "Abortion",            3,                 "Legal with Restrictions",                      "Abortion is legal but with limitations such as gestational limits.",
+          "Abortion",            4,                 "Broad Access",                                 "Abortion is legal with minimal restrictions.",
+          "Abortion",            5,                 "Universal Access",                             "Abortion is a guaranteed right with full government funding.",
+          
+          "Gun Control",         1,                 "Total Gun Ban",                                "All firearms are illegal except for law enforcement.",
+          "Gun Control",         2,                 "Strict Regulations",                           "Gun ownership is highly restricted with mandatory background checks and permits.",
+          "Gun Control",         3,                 "Moderate Regulations",                         "Legal gun ownership with background checks and some restrictions.",
+          "Gun Control",         4,                 "Minimal Restrictions",                         "Gun ownership is largely unrestricted but requires registration.",
+          "Gun Control",         5,                 "No Regulations",                               "Anyone can own any firearm with no restrictions.",
           
           "Environmentalism",    1,                 "Radical Environmentalism",                     "Rapid elimination of fossil fuels, strict regulations, and state-led conservation efforts.",
           "Environmentalism",    2,                 "Strong Environmental Regulations",             "Government enforces strict laws to curb pollution and protect ecosystems.",
