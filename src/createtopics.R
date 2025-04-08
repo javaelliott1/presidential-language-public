@@ -20,26 +20,26 @@ topicstance <-
           "Vaccine",             4,                 "Limited Mandates",                             "Vaccines are only required in specific settings like schools and healthcare facilities.",
           "Vaccine",             5,                 "No Government Involvement",                    "The government plays no role; individuals and businesses determine vaccine policies.",
           
-          "LGBTQ",               1,                 "Criminalization of LGBTQ Identities",         "LGBTQ identities are illegal, with criminal penalties for same-sex relationships and gender nonconformity.",
-          "LGBTQ",               2,                 "No Legal Protections",                        "LGBTQ people face legal discrimination with no recourse.",
-          "LGBTQ",               3,                 "Don't Ask, Don't Tell",                       "LGBTQ individuals can exist quietly but face restrictions on expression and recognition.",
-          "LGBTQ",               4,                 "Equal Rights",                                "LGBTQ individuals have the same legal rights as others, including marriage equality.",
-          "LGBTQ",               5,                 "State-Supported LGBTQ Advocacy",              "Government actively promotes LGBTQ rights and representation in all areas of society.",
+          "LGBTQ",               1,                 "Criminalization of LGBTQ Identities",          "LGBTQ identities are illegal, with criminal penalties for same-sex relationships and gender nonconformity.",
+          "LGBTQ",               2,                 "No Legal Protections",                         "LGBTQ people face legal discrimination with no recourse.",
+          "LGBTQ",               3,                 "Don't Ask, Don't Tell",                        "LGBTQ individuals can exist quietly but face restrictions on expression and recognition.",
+          "LGBTQ",               4,                 "Equal Rights",                                 "LGBTQ individuals have the same legal rights as others, including marriage equality.",
+          "LGBTQ",               5,                 "State-Supported LGBTQ Advocacy",               "Government actively promotes LGBTQ rights and representation in all areas of society.",
           
-          "Taxation Levels",     1,                 "Minimal Taxation",                            "Government collects only the bare minimum to maintain basic functions.",
-          "Taxation Levels",     2,                 "Low Taxes",                                   "Tax rates are generally low, with few government-funded services.",
-          "Taxation Levels",     3,                 "Moderate Taxation",                           "A balance between taxes and government services.",
-          "Taxation Levels",     4,                 "High Taxation",                               "Higher taxes fund extensive government programs.",
-          "Taxation Levels",     5,                 "Maximum Taxation",                            "Very high tax rates to support a large welfare state.",
-          
-          "Tax Distribution",    1,                 "Regressive Tax System",                       "Taxes disproportionately burden lower-income individuals.",
-          "Tax Distribution",    2,                 "Flat Tax",                                    "Everyone pays the same percentage of income in taxes.",
-          "Tax Distribution",    3,                 "Moderate Progressive Tax",                    "Higher earners pay more in taxes, but with reasonable brackets.",
-          "Tax Distribution",    4,                 "High Progressive Tax",                        "Significant taxation on higher earners and corporations to fund social programs.",
-          "Tax Distribution",    5,                 "Wealth Redistribution",                       "Heavy taxation on wealth and income to fund universal social services.",
+          "Taxation Levels",     1,                 "Minimal Taxation",                             "Government collects only the bare minimum to maintain basic functions.",
+          "Taxation Levels",     2,                 "Low Taxes",                                    "Tax rates are generally low, with few government-funded services.",
+          "Taxation Levels",     3,                 "Moderate Taxation",                            "A balance between taxes and government services.",
+          "Taxation Levels",     4,                 "High Taxation",                                "Higher taxes fund extensive government programs.",
+          "Taxation Levels",     5,                 "Maximum Taxation",                             "Very high tax rates to support a large welfare state.",
+            
+          "Tax Distribution",    1,                 "Regressive Tax System",                        "Taxes disproportionately burden lower-income individuals.",
+          "Tax Distribution",    2,                 "Flat Tax",                                     "Everyone pays the same percentage of income in taxes.",
+          "Tax Distribution",    3,                 "Moderate Progressive Tax",                     "Higher earners pay more in taxes, but with reasonable brackets.",
+          "Tax Distribution",    4,                 "High Progressive Tax",                         "Significant taxation on higher earners and corporations to fund social programs.",
+          "Tax Distribution",    5,                 "Wealth Redistribution",                        "Heavy taxation on wealth and income to fund universal social services.",
           
           "Diplomacy",           1,                 "Isolationism",                                 "Avoids international agreements and minimizes global engagement.",
-          "Diplomacy",           2,                 "Limited International Engagement",             "Selective participation in global affairs to protect national interests.",
+          "Diplomacy",           2,                 "Limited International Engagement",             "Selecti ve participation in global affairs to protect national interests.",
           "Diplomacy",           3,                 "Balanced Diplomacy",                           "A mix of multilateral cooperation and national interest protection.",
           "Diplomacy",           4,                 "Active Global Leadership",                     "Engages heavily in international alliances and diplomatic efforts.",
           "Diplomacy",           5,                 "Interventionist Diplomacy",                    "Uses diplomacy aggressively to shape global events in its favor.",
@@ -75,10 +75,10 @@ topicstance <-
           "Free Speech",         5,                 "Government-Controlled Speech",                 "The state controls most public discourse to ensure ideological alignment.",
           
           "Race",                1,                 "Institutional Discrimination",                 "Explicitly anti-minority policies that enforce segregation or exclusion.",
-          "Race",                2,                 "Colorblind Approach",                         "Race is ignored in policymaking, even when disparities exist.",
-          "Race",                3,                 "Equal Opportunity but No Affirmative Action", "All individuals are treated equally under the law without special programs.",
-          "Race",                4,                 "Targeted Equity Measures",                    "Policies address racial disparities through social programs and education.",
-          "Race",                5,                 "Racial Reparations & Redistribution",         "Significant compensation and policies to redress historical racial injustices.",
+          "Race",                2,                 "Colorblind Approach",                          "Race is ignored in policymaking, even when disparities exist.",
+          "Race",                3,                 "Equal Opportunity but No Affirmative Action",  "All individuals are treated equally under the law without special programs.",
+          "Race",                4,                 "Targeted Equity Measures",                     "Policies address racial disparities through social programs and education.",
+          "Race",                5,                 "Racial Reparations & Redistribution",          "Significant compensation and policies to redress historical racial injustices.",
           
           "Abortion",            1,                 "Total Ban",                                    "Abortion is completely illegal in all circumstances.",
           "Abortion",            2,                 "Severe Restrictions",                          "Only allowed in extreme cases such as risk to the mother’s life.",
@@ -94,9 +94,27 @@ topicstance <-
           
           "Environmentalism",    1,                 "Radical Environmentalism",                     "Rapid elimination of fossil fuels, strict regulations, and state-led conservation efforts.",
           "Environmentalism",    2,                 "Strong Environmental Regulations",             "Government enforces strict laws to curb pollution and protect ecosystems.",
-          "Environmentalism",    3,                 "Balanced Environmental Approach",             "A mix of market incentives and moderate regulations to support sustainability.",
-          "Environmentalism",    4,                 "Market-Based Solutions",                      "Government encourages but does not mandate environmental protection.",
-          "Environmentalism",    5,                 "Environmental Deregulation",                   "No environmental protections, focusing on unrestricted economic growth."
+          "Environmentalism",    3,                 "Balanced Environmental Approach",              "A mix of market incentives and moderate regulations to support sustainability.",
+          "Environmentalism",    4,                 "Market-Based Solutions",                       "Government encourages but does not mandate environmental protection.",
+          "Environmentalism",    5,                 "Environmental Deregulation",                   "No environmental protections, focusing on unrestricted economic growth.",
+          
+          "Individualism",       1,                 "Communal Collectivism",                        "Society prioritizes collective well-being; strong social safety nets and shared responsibility.",
+          "Individualism",       2,                 "Community-Oriented",                           "Emphasis on mutual support and civic duty with some individual freedoms.",
+          "Individualism",       3,                 "Balanced Autonomy",                            "A balance between individual rights and communal obligations.",
+          "Individualism",       4,                 "Individual-Centered",                          "Individual rights and personal freedom are emphasized over collective needs.",
+          "Individualism",       5,                 "Radical Individualism",                        "Absolute prioritization of personal liberty and self-reliance, minimal to no collective responsibility.",
+          
+          "Partisanship",        1,                 "Hardline Partisanship",                        "Total loyalty to one political party; rejection of compromise.",
+          "Partisanship",        2,                 "Partisan Lean",                                "Strong ideological lean with occasional openness to opposition views.",
+          "Partisanship",        3,                 "Ideologically Mixed",                          "Holds views across the political spectrum; not aligned with any party.",
+          "Partisanship",        4,                 "Nonpartisanship",                              "Values political neutrality; votes based on issues, not party.",
+          "Partisanship",        5,                 "Anti-Partisan Disengagement",                  "Deliberate rejection of the party system and often the political process itself; may include political apathy, distrust, or total disengagement.",
+          
+          "Govt Involvement",    1,                 "State-Led Governance",                         "Strong government control across most sectors of life and economy.",
+          "Govt Involvement",    2,                 "Active Government Role",                       "Government plays a major role in regulation, welfare, and public services.",
+          "Govt Involvement",    3,                 "Mixed Governance",                             "Balanced public-private responsibilities; moderate government role.",
+          "Govt Involvement",    4,                 "Limited Government",                           "Minimal state intervention; preference for private sector solutions.",
+          "Govt Involvement",    5,                 "Minimalist/Libertarian Governance",            "Government is restricted to protecting private property, enforcing contracts, and maintaining public order; all other services are privatized."
   )
 
 write.csv(topicstance, file="data/topicstances.csv", row.names=F)
