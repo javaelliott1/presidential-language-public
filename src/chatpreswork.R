@@ -64,11 +64,10 @@ final_schema <- do.call(create_schema, topic_schemas)
 #######################End of schema creation###################################
 
 #programmatic access to gpt
-chat <- chat_openai(model = "gpt-4o",seed=123,api_args=list("temperature"=0))
-
 classify_text <- function(sentence,...){
   #list(sentence,11,"here's my explanation")   FOR TESTING.
   #can replace type= create_schema() for just first questions
+  chat <- chat_openai(model = "gpt-4o",seed=123,api_args=list("temperature"=0))
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
@@ -90,11 +89,11 @@ small_test <- tester |>
 
 result <- small_test |>
   rowwise() |>
-  future_pmap(classify_text) 
+  future_pmap(classify_text, .progress = T) 
 #per row ask about topics
 
 #small sentence tester (nb this was changed to get per-sentence)
-small_test |> 
+sm <- small_test |> 
   mutate(llmrating = result) |> 
   unnest(llmrating) |>
   unnest_wider(llmrating) |>
@@ -107,10 +106,21 @@ small_test |>
     names_transform=~str_remove(.,".*_"),
     names_pattern = "(.*)_topic_(.*)"
   ) |>
-  select_if(~ any(!is.na(.))) |>
+  select_if(~ any(!is.na(.))) #|>
   #select(sentence,topic,stance,explanation,starts_with("estimate")) |>
-  View("small tester")
+  #View("small tester")
 
+
+sm |>
+  group_by(topic,document_date) |>
+  summarise(y = mean(as.numeric(stance),na.rm=T), .groups = "drop") |>
+  #filter(!is.na(y)) |>
+  ggplot(aes(x=document_date,
+             y=y,
+             color=as.factor(topic))) + 
+  geom_point() + 
+  facet_grid(. ~topic) + 
+  theme(axis.text.x = element_text(angle = 45,hjust=1))
 ############################separate##############################################
 # #by speech
 # # test_ratings <- tester |> 
@@ -148,13 +158,12 @@ big_test <- presdata |>
 
 big_result <- big_test |>
   rowwise() |>
-  future_pmap(classify_text)
+  future_pmap(classify_text,.progress=T)
 
 obama_test <-big_test |>
-    mutate(llmrating = list(big_result)) |>
-      unnest(llmrating) |>
-      unnest(llmrating) |>
-      unnest_wider(llmrating) |>
+    bind_cols(tibble(llmrating = big_result)) |> 
+      unnest(llmrating) |> 
+      unnest_wider(llmrating) |> 
       #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
       unnest_wider(starts_with("topic_"),names_sep = '_') |> 
       pivot_longer(
@@ -166,7 +175,7 @@ obama_test <-big_test |>
       ) |>
       select_if(~ any(!is.na(.)))
       #select(sentence,topic,stance,explanation,starts_with("estimate"))
-#write.csv(obama_test, file="data/obama_test.csv", row.names=F)
+write.csv(obama_test, file="data/obama_test.csv", row.names=F)
 
 
 ##################
@@ -174,13 +183,18 @@ obama <- read_csv("data/obama_test.csv")
 
 obama |>
   group_by(topic,document_date) |>
-  summarise(y = mean(stance,na.rm=T), .groups = "drop") |>
+  summarise(y = mean(stance,na.rm=T), 
+            count = sum(!is.na(stance)),
+            .groups = "drop"
+            ) |>
   #filter(!is.na(y)) |>
+  #drop_na(stance) |> 
   ggplot(aes(x=document_date,
              y=y,
              color=as.factor(topic))) + 
-  geom_point() + 
-  facet_grid(. ~topic) + theme_minimal()
+  geom_point(aes(size=count)) + 
+  facet_grid(. ~topic) + 
+  theme(axis.text.x = element_text(angle = 45,hjust=1))
 
 
 obama |> 
