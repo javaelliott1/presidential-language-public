@@ -18,7 +18,7 @@ tester <- presdata |>
 ###########################Schema Functions#####################################
 create_schema <- function(...){
   type_object(
-    "An assessment of a sentence",  #State of the Union address",
+    "An assessment of a sentence",
     estimate_political_party = type_string("Prediction of president's political party from the text"),
     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
 conservative and 5 meaning highly progressive. DO NOT return anything if uncertain on political ideology due to vagueness"),
@@ -45,14 +45,17 @@ create_dynamic_schema <- function(topic, topic_data) {
            " 5 if ", stance_descriptions[5]
     ),
     values = as.character(seq(1,5)), required=T),
-    topic_stance_explanation = type_string(paste("Justify your stance assessment in 1-2 sentences if ", topic, " is present. Additionally, quote the relevant text."),
+    topic_stance_explanation = type_string(paste("Justify your stance assessment in 1-2 sentences if ", topic, " is present. Keep in mind a negative claim about the one side spectrum does not imply a symmetrically high positivity of the opposite"),
                                            required=T),
+    topic_stance_agreement   = type_enum(paste("Evaluate how well the document’s stance on ", topic, " agrees with the selected stance assessment if ",topic," topic is present.
+Use a scale from -5 (strong disagreement) to 5 (strong agreement). 0 would be irrelevant or neutral."),
+                                          values=as.character(seq(-5,5)),required=T),
     .required = FALSE
   )
 }
 ################################################################################
 
-unique_topics <- unique(topicstances$topic_name)
+unique_topics <- c("Environmentalism","Healthcare") #unique(topicstances$topic_name)            #CHANGED FOR EDITING
 
 # Generate schemas dynamically
 topic_schemas <- map(set_names(unique_topics,
@@ -168,7 +171,7 @@ obama_test <-big_test |>
       unnest_wider(starts_with("topic_"),names_sep = '_') |> 
       pivot_longer(
         cols = ends_with("topic_stance") |  
-          ends_with("topic_stance_explanation"), 
+          ends_with("topic_stance_explanation") | ends_with("agreement"), 
         names_to = c("topic", ".value"),
         names_transform=~str_remove(.,".*_"),
         names_pattern = "(.*)_topic_(.*)"
@@ -181,24 +184,41 @@ write.csv(obama_test, file="data/obama_test.csv", row.names=F)
 ##################
 obama <- read_csv("data/obama_test.csv")
 
+#OG
 obama |>
   group_by(topic,document_date) |>
-  summarise(y = mean(stance,na.rm=T), 
-            count = sum(!is.na(stance)),
-            .groups = "drop"
-            ) |>
+   reframe(y = mean(stance,na.rm=T), 
+             count = sum(!is.na(stance)),
+             agree = mean(agreement,na.rm=T)/5,#scaled mean
+             .groups = "drop"
+             ) |>
   #filter(!is.na(y)) |>
   #drop_na(stance) |> 
-  ggplot(aes(x=document_date,
-             y=y,
-             color=as.factor(topic))) + 
+  ggplot(aes(
+    x=document_date,
+    y=y,
+    color=as.factor(topic),
+  )) + 
   geom_point(aes(size=count)) + 
   facet_grid(. ~topic) + 
   theme(axis.text.x = element_text(angle = 45,hjust=1))
 
-
-obama |> 
-  group_by(topic,document_date) |> 
-  summarise(unique_stances = list(unique(stance))) |>
-  View("Unique stances")
-
+#possible new
+obama |>
+  #group_by(topic,document_date) |>
+  # summarise(y = mean(stance,na.rm=T), 
+  #           count = sum(!is.na(stance)),
+  #           agree = mean(agreement,na.rm=T),#scaled
+  #           .groups = "drop"
+  #           ) |>
+  #filter(!is.na(y)) |>
+  #drop_na(stance) |> 
+  ggplot(aes(
+             x=document_date,
+             y=stance,
+             color=as.factor(topic),
+             alpha=abs(agreement)/5
+         )) + 
+  geom_point() + 
+  facet_grid(. ~topic) + 
+  theme(axis.text.x = element_text(angle = 45,hjust=1))
