@@ -67,7 +67,7 @@ topicstance <-
           "Tariff",              3,                 "Balanced Trade Approach",                      "Moderate tariffs are applied based on economic conditions and fair trade policies.",
           "Tariff",              4,                 "High Tariffs for Protectionism",               "Heavy tariffs protect domestic industries from foreign competition.",
           "Tariff",              5,                 "Isolationist Trade Policy",                    "Extreme tariffs or bans on imports and exports to promote complete self-sufficiency.",
-          
+  
           "Free Speech",         1,                 "No Limits on Speech",                          "Absolute free speech, including hate speech, without any government restrictions.",
           "Free Speech",         2,                 "Minimal Restrictions",                         "Few limitations, such as prohibitions on direct incitement to violence.",
           "Free Speech",         3,                 "Balanced Approach",                            "Protects speech but includes laws against hate speech and misinformation.",
@@ -117,4 +117,21 @@ topicstance <-
           "Govt Involvement",    5,                 "Minimalist/Libertarian Governance",            "Government is restricted to protecting private property, enforcing contracts, and maintaining public order; all other services are privatized."
   )
 
+topicstance <-
+  tribble(~topic_name,         ~stance_index, ~stance,
+          "healthcare",        1,             "There ought to be a public option or government-funded coverage provided.",
+          "healthcare",        2,             "There ought to be government assistance with insurance costs.",
+          "healthcare",        3,             "Only private entities should provide healthcare services.",
+                                        
+          "environmentalism",  1,             "The environment needs to be protection via federal regulation.",
+          "environmentalism",  2,             "Our natural resources should be tapped for economic growth."
+  )
+
+#public option/ govt coverage provided (against -5 to 5 pro )
+#govt assistance w/ insurance costs (against -5 to 5 pro)
+#all healthcare services are provided by private entities (against -5 to 5 pro)
+#the environment needs protection via federal regulation
+#our natural resources should be tapped for economic growth
+
 write.csv(topicstance, file="data/topicstances.csv", row.names=F)
+
