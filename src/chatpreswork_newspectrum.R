@@ -64,7 +64,7 @@ final_schema <- do.call(create_schema, topic_schemas)
 classify_text <- function(sentence,...){
   #list(sentence,11,"here's my explanation")   FOR TESTING.
   #can replace type= create_schema() for just first questions
-  chat <- chat_openai(model = "gpt-4.1-mini",seed=123,api_args=list("temperature"=0))
+  chat <- chat_openai(model = "gpt-4.1-nano",seed=123,api_args=list("temperature"=0))
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
@@ -84,15 +84,53 @@ big_test <- presdata |>
   group_by(document_date) |>
   sample_n(15)
 
+####running chat
 big_result <- big_test |>
   rowwise() |>
-  future_pmap(classify_text,.progress=T) #runs chat
+  future_pmap(classify_text,.progress=T)
+################
+
+
+####working transformation
+clean_list_column <- function(col) {
+  ifelse(lengths(col) > 0, sapply(col, \(x) toString(as.character(x))), NA_character_)
+}
 
 obama_test <-big_test |>
   bind_cols(tibble(llmrating = big_result)) |> 
   unnest(llmrating) |>
   unnest_wider(llmrating) |>
   unnest_wider(starts_with("topic_"), names_sep = "_") |> 
-  
-  
+  mutate(
+    #turn list into string for pivoting ease
+    across(ends_with("topic_stance"), clean_list_column)
+  ) |> 
+  pivot_longer(
+    cols= contains("topic_stance"),
+    names_to=c('topic','temp'),
+    names_pattern = "topic_(.*)_topic_(.*)") |>
+  pivot_wider(
+              names_from='temp',
+              values_from='value') |>
+  #re-unnesting post-pivots
+  mutate(raw = str_split(stance, ",\\s*")) |>
+  unnest(raw) |>
+  group_by(sentence) |>
+  mutate(
+    description = ifelse(!is.na(stance_explanation),row_number(),NA),
+    value = as.numeric(raw)
+  ) |>
+  select(-raw,-stance) |>
+  ungroup() |> 
+  ##LEFT JOIN: inserting stance descriptions
+  left_join(topicstances,
+            by = c("topic" = "topic_name","description" = "stance_index")) |>
+  mutate(description = stance) |> 
+  select(-description) |> View("debug")
+
+
 write.csv(obama_test, file="data/obama_test.csv", row.names=F)
+
+###debug once dataset made
+obama <- read_csv("data/obama_test.csv")
+
