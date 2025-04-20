@@ -131,7 +131,31 @@ modern_sotu |>
   ) |>
   ungroup() |>
   ggplot(aes(x=document_date,y=avg_stance,color=president_party)) + 
-  geom_point() +
-  geom_line() + 
+  geom_point() + 
   scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue")) +
   facet_grid(topic ~ .)
+
+
+modern_sotu |>
+  left_join(presparty,by=c("president"="president_name")) |>
+  ggplot(aes(x=document_date,y=estimate_economic_freedom,color=president_party)) + 
+  geom_point() + 
+  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue")) 
+
+modern_sotu |>
+  left_join(presparty,by=c("president"="president_name")) |>
+  ggplot(aes(x=document_date,y=estimate_moral_traditionalism,color=president_party)) + 
+  geom_point() + 
+  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
+
+modern_sotu |>
+  left_join(presparty,by=c("president"="president_name")) |>
+  ggplot(aes(x=document_date,y=estimate_isolationism,color=president_party)) + 
+  geom_point() + 
+  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
+
+modern_sotu |>
+  left_join(presparty,by=c("president"="president_name")) |>
+  ggplot(aes(x=document_date,y=estimate_stewardship,color=president_party)) + 
+  geom_point() + 
+  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
