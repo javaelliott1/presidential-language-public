@@ -117,21 +117,5 @@ topicstance <-
           "Govt Involvement",    5,                 "Minimalist/Libertarian Governance",            "Government is restricted to protecting private property, enforcing contracts, and maintaining public order; all other services are privatized."
   )
 
-topicstance <-
-  tribble(~topic_name,         ~stance_index, ~stance,
-          "healthcare",        1,             "There ought to be a public option or government-funded coverage provided.",
-          "healthcare",        2,             "There ought to be government assistance with insurance costs.",
-          "healthcare",        3,             "Only private entities should provide healthcare services.",
-                                        
-          "environmentalism",  1,             "The environment needs to be protection via federal regulation.",
-          "environmentalism",  2,             "Our natural resources should be tapped for economic growth."
-  )
-
-#public option/ govt coverage provided (against -5 to 5 pro )
-#govt assistance w/ insurance costs (against -5 to 5 pro)
-#all healthcare services are provided by private entities (against -5 to 5 pro)
-#the environment needs protection via federal regulation
-#our natural resources should be tapped for economic growth
-
-write.csv(topicstance, file="data/topicstances.csv", row.names=F)
+write.csv(topicstance, file="data/multistance_topics.csv", row.names=F)
 

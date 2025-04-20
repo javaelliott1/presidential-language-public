@@ -6,14 +6,7 @@ library(furrr)
 
 #import
 presdata     <- read_csv("data/allpresdocuments.csv")
-topicstances <- read_csv("data/topicstances.csv")
-
-tester <- presdata |> 
-  filter(subcategory == "State of the Union") |>
-  group_by(president) |>
-  sample_n(1) |>
-  ungroup() |> 
-  filter(president %in% c("Barack Obama","George W. Bush"))
+topicstances <- read_csv("data/multistance_topics.csv")
 
 ###########################Schema Functions#####################################
 create_schema <- function(...){
@@ -55,7 +48,7 @@ Use a scale from -5 (strong disagreement) to 5 (strong agreement). 0 would be ir
 }
 ################################################################################
 
-unique_topics <- c("Environmentalism","Healthcare") #unique(topicstances$topic_name)            #CHANGED FOR EDITING
+unique_topics <- c("Environmentalism","Healthcare") #unique(topicstances$topic_name)  #CHANGED FOR EDITING
 
 # Generate schemas dynamically
 topic_schemas <- map(set_names(unique_topics,
@@ -70,15 +63,20 @@ final_schema <- do.call(create_schema, topic_schemas)
 classify_text <- function(sentence,...){
   #list(sentence,11,"here's my explanation")   FOR TESTING.
   #can replace type= create_schema() for just first questions
-  chat <- chat_openai(model = "gpt-4o",seed=123,api_args=list("temperature"=0))
+  chat <- chat_openai(model = "gpt-4.1-mini",seed=123,api_args=list("temperature"=0))
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
-#parallelizing
-plan(multisession, workers = 3)
 
-set.seed(123)
-small_test <- tester |> 
+##########################small testing ########################################
+
+sotu_obama_bush_small_sample <- presdata |> 
+  filter(subcategory == "State of the Union") |>
+  group_by(president) |>
+  sample_n(1) |>#grab only one sotu per pres
+  ungroup() |> 
+  filter(president %in% c("Barack Obama","George W. Bush")) |>
+  #breaking SOTU into grouped sentences
   unnest_tokens(output = sentence, input = content, token = "sentences") |>
   #trying to grab 5 sentences
   mutate(group = (row_number() - 1) %/% 5 + 1) |>
@@ -88,19 +86,22 @@ small_test <- tester |>
   distinct(groupsentence,.keep_all = T) |> 
   select(-sentence) |>
   rename(sentence=groupsentence) |> 
-  sample_n(5)
+  sample_n(5) #grab small number of grouped sentences
 
-result <- small_test |>
+#parallelizing
+plan(multisession, workers = 3)
+
+set.seed(123)
+small_result <- sotu_obama_bush_small_sample |>
   rowwise() |>
   future_pmap(classify_text, .progress = T) 
 #per row ask about topics
 
 #small sentence tester (nb this was changed to get per-sentence)
-sm <- small_test |> 
-  mutate(llmrating = result) |> 
+sotu_obama_bush_small_estimates <- sotu_obama_bush_small_sample |> 
+  mutate(llmrating = small_result) |> 
   unnest(llmrating) |>
   unnest_wider(llmrating) |>
-  #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
   unnest_wider(starts_with("topic_"),names_sep = '_') |> 
   pivot_longer(
     cols = ends_with("topic_stance") |  
@@ -109,12 +110,9 @@ sm <- small_test |>
     names_transform=~str_remove(.,".*_"),
     names_pattern = "(.*)_topic_(.*)"
   ) |>
-  select_if(~ any(!is.na(.))) #|>
-  #select(sentence,topic,stance,explanation,starts_with("estimate")) |>
-  #View("small tester")
+  select_if(~ any(!is.na(.)))
 
-
-sm |>
+sotu_obama_bush_small_estimates |>
   group_by(topic,document_date) |>
   summarise(y = mean(as.numeric(stance),na.rm=T), .groups = "drop") |>
   #filter(!is.na(y)) |>
@@ -124,30 +122,15 @@ sm |>
   geom_point() + 
   facet_grid(. ~topic) + 
   theme(axis.text.x = element_text(angle = 45,hjust=1))
-############################separate##############################################
-# #by speech
-# # test_ratings <- tester |> 
-# #   rowwise() |> 
-# #   mutate(llmrating = list(chat$extract_data(content, type = final_schema, convert=F)))  
-# 
-# #Views
-# sentence_tester |> 
-#   unnest_wider(llmrating) |>
-#   #select(president,category,topic_healthcare,topic_unions) |> #comment out for full set of topics
-#   unnest_wider(starts_with("topic_"),names_sep = '_') |> 
-#   pivot_longer(
-#     cols = ends_with("topic_stance") |  
-#            ends_with("topic_stance_explanation"), 
-#     names_to = c("topic", ".value"),
-#     names_transform=~str_remove(.,".*_"),
-#     names_pattern = "(.*)_topic_(.*)"
-#   ) |> 
-#   View("Stance Ratings for Tester")
-###############################time-series plot##################################
+
+###############################big sample testing#################################
+
+#across more SOTUs and sampling more sentences
 plan(multisession, workers = 3)
-big_test <- presdata |> 
+sotu_obama_bush_large_sample <- presdata |> 
   filter(subcategory == "State of the Union",
-         president == "Barack Obama") |> 
+         president %in% c("Barack Obama","George W. Bush")) |> 
+  #form sotu's in sentence-groups
   unnest_tokens(output = sentence, input = content, token = "sentences") |>
   mutate(group = (row_number() - 1) %/% 5 + 1) |>
   group_by(group) |>
@@ -159,11 +142,11 @@ big_test <- presdata |>
   group_by(document_date) |>
   sample_n(15)
 
-big_result <- big_test |>
+big_result <- sotu_obama_bush_large_sample |>
   rowwise() |>
   future_pmap(classify_text,.progress=T)
 
-obama_test <-big_test |>
+sotu_obama_bush_large_estimates <- sotu_obama_bush_large_sample |>
     bind_cols(tibble(llmrating = big_result)) |> 
       unnest(llmrating) |> 
       unnest_wider(llmrating) |> 
@@ -177,48 +160,29 @@ obama_test <-big_test |>
         names_pattern = "(.*)_topic_(.*)"
       ) |>
       select_if(~ any(!is.na(.)))
-      #select(sentence,topic,stance,explanation,starts_with("estimate"))
-write.csv(obama_test, file="data/obama_test.csv", row.names=F)
+
+#saving to not have to run chat again for large test
+write.csv(sotu_obama_bush_large_estimates, file="data/multistatement_largetest.csv", row.names=F)
 
 
-##################
-obama <- read_csv("data/obama_test.csv")
+################## analysis
 
-#OG
-obama |>
+#working with saved file
+lsample_obamabush <- read_csv("data/multistatement_largetest.csv")
+
+#Time series, large test
+lsample_obamabush |>
   group_by(topic,document_date) |>
    reframe(y = mean(stance,na.rm=T), 
-             count = sum(!is.na(stance)),
-             agree = mean(agreement,na.rm=T)/5,#scaled mean
-             .groups = "drop"
-             ) |>
-  #filter(!is.na(y)) |>
-  #drop_na(stance) |> 
+           count = ifelse(is.na(y),NA,sum(!is.na(stance))),
+           agree = mean(abs(agreement),na.rm=T)/5
+  ) |>
   ggplot(aes(
     x=document_date,
     y=y,
     color=as.factor(topic),
+    alpha=agree,
   )) + 
   geom_point(aes(size=count)) + 
-  facet_grid(. ~topic) + 
-  theme(axis.text.x = element_text(angle = 45,hjust=1))
-
-#possible new
-obama |>
-  #group_by(topic,document_date) |>
-  # summarise(y = mean(stance,na.rm=T), 
-  #           count = sum(!is.na(stance)),
-  #           agree = mean(agreement,na.rm=T),#scaled
-  #           .groups = "drop"
-  #           ) |>
-  #filter(!is.na(y)) |>
-  #drop_na(stance) |> 
-  ggplot(aes(
-             x=document_date,
-             y=stance,
-             color=as.factor(topic),
-             alpha=abs(agreement)/5
-         )) + 
-  geom_point() + 
   facet_grid(. ~topic) + 
   theme(axis.text.x = element_text(angle = 45,hjust=1))

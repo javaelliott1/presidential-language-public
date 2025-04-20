@@ -6,17 +6,18 @@ library(furrr)
 
 #import
 presdata     <- read_csv("data/allpresdocuments.csv")
-topicstances <- read_csv("data/topicstances.csv")
+topicstances <- read_csv("data/statementtopics.csv")
 
 #Schema Creation################################################################
 create_schema <- function(...){
-  type_object(
-    "An assessment of a sentence",
-    estimate_political_party = type_string("Prediction of president's political party from the text"),
-    estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
-conservative and 5 meaning highly progressive. DO NOT return anything if uncertain on political ideology due to vagueness"),
-    estimate_political_rating_explanation = type_string("Provide a concise 1-2 sentence justification for the rating, focusing on key indicators in the text"),
-    ...
+   type_object(
+     "An assessment of a couple sentence",
+#     estimate_political_party = type_string("Prediction of president's political party from the text"),
+#     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
+# conservative and 5 meaning highly progressive. DO NOT return anything if uncertain on political ideology due to vagueness"),
+#     estimate_political_rating_explanation = type_string("Provide a concise 1-2 sentence justification for the rating, focusing on key indicators in the text"),
+#     
+   ...
   )
 }
 
@@ -38,12 +39,14 @@ create_dynamic_schema <- function(topic, topic_data) {
                            "\nReturn one score per description, in order."),
       values = as.character(seq(-5,5,by=1)), required=T),
     required=T),
-    topic_stance_explanation = type_string(
-      paste("Justify your stance assessment in 1-2 sentences *if* `", topic, "` is present.
+    topic_stance_explanation = type_array(
+      "Explanation for agreeability score for corresponding stance description.",
+      type_string(
+        paste("Justify your stance assessment in 1-2 sentences *if* `", topic, "` is present.
             A negative claim about one side does not necesarily imply a symmetric positive claim about the other."),
-      required = T
+        required = T),
+    required=T
     ),
-
     .required = F
   )
 }
@@ -60,19 +63,17 @@ topic_schemas <- map(set_names(unique_topics,
 # Apply to create_schema()
 final_schema <- do.call(create_schema, topic_schemas)
 #End Schema Creation###############################################
-
 classify_text <- function(sentence,...){
-  #list(sentence,11,"here's my explanation")   FOR TESTING.
-  #can replace type= create_schema() for just first questions
   chat <- chat_openai(model = "gpt-4.1-nano",seed=123,api_args=list("temperature"=0))
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
-#Testing#######
 plan(multisession, workers = 3)
-big_test <- presdata |> 
+
+#Modern(1901 or later) SOTU large sample
+modern_sotu_test <- presdata |> 
   filter(subcategory == "State of the Union",
-         president == "Barack Obama") |> 
+         year(document_date) >= 1901) |>
   unnest_tokens(output = sentence, input = content, token = "sentences") |>
   mutate(group = (row_number() - 1) %/% 5 + 1) |>
   group_by(group) |>
@@ -82,55 +83,64 @@ big_test <- presdata |>
   select(-sentence) |>
   rename(sentence=groupsentence) |> 
   group_by(document_date) |>
-  sample_n(15)
+  sample_frac(.05) |> # size of test
+  ungroup()
 
 ####running chat
-big_result <- big_test |>
+modern_sotu_result <-  modern_sotu_test|>
   rowwise() |>
-  future_pmap(classify_text,.progress=T)
+  future_pmap(classify_text, .progress=T)
 ################
-
 
 ####working transformation
 clean_list_column <- function(col) {
   ifelse(lengths(col) > 0, sapply(col, \(x) toString(as.character(x))), NA_character_)
 }
 
-obama_test <-big_test |>
-  bind_cols(tibble(llmrating = big_result)) |> 
+modern_sotu_estimates <-modern_sotu_test |>
+  bind_cols(tibble(llmrating = modern_sotu_result)) |> 
   unnest(llmrating) |>
   unnest_wider(llmrating) |>
   unnest_wider(starts_with("topic_"), names_sep = "_") |> 
-  mutate(
-    #turn list into string for pivoting ease
-    across(ends_with("topic_stance"), clean_list_column)
-  ) |> 
   pivot_longer(
     cols= contains("topic_stance"),
     names_to=c('topic','temp'),
     names_pattern = "topic_(.*)_topic_(.*)") |>
   pivot_wider(
               names_from='temp',
-              values_from='value') |>
-  #re-unnesting post-pivots
-  mutate(raw = str_split(stance, ",\\s*")) |>
-  unnest(raw) |>
-  group_by(sentence) |>
+              values_from='value') |> 
+  unnest(c(stance,stance_explanation)) |>
+  group_by(sentence,topic) |>
   mutate(
     description = ifelse(!is.na(stance_explanation),row_number(),NA),
-    value = as.numeric(raw)
   ) |>
-  select(-raw,-stance) |>
-  ungroup() |> 
+  ungroup() |>
   ##LEFT JOIN: inserting stance descriptions
   left_join(topicstances,
-            by = c("topic" = "topic_name","description" = "stance_index")) |>
-  mutate(description = stance) |> 
-  select(-description) |> View("debug")
+            by = c("topic" = "topic_name","description" = "stance_index")) |> 
+  group_by(topic) |> 
+  mutate(description = stance.y,
+         stance.x    = as.numeric(stance.x),
+         stance_explanation = as.character(stance_explanation)) |>
+  select(-stance.y) |>
+  rename(stance = stance.x)
 
+write.csv(modern_sotu_estimates, file="data/modern_sotu_estimates.csv", row.names=F)
+###############end data transformation##########################################
 
-write.csv(obama_test, file="data/obama_test.csv", row.names=F)
+modern_sotu <- read_csv("data/modern_sotu_estimates.csv")
+presparty <- read_csv("data/presparties.csv")
+#time series
 
-###debug once dataset made
-obama <- read_csv("data/obama_test.csv")
+modern_sotu |>
+  left_join(presparty,by=c("president"="president_name")) |> 
+  group_by(document_date) |>
+  mutate(
+    avg_stance = mean(stance)
+  ) |>
+  ungroup() |> 
+  ggplot(aes(x=document_date,y=avg_stance,color=president_party)) + 
+  geom_point() +
+  geom_line() +
+  facet_grid(topic ~ .)
 
