@@ -11,7 +11,7 @@ topicstances <- read_csv("data/statementtopics.csv")
 #Schema Creation################################################################
 create_schema <- function(...){
    type_object(
-     "An assessment of a couple sentence",
+     "An assessment of a couple sentences",
 #     estimate_political_party = type_string("Prediction of president's political party from the text"),
 #     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
 # conservative and 5 meaning highly progressive. DO NOT return anything if uncertain on political ideology due to vagueness"),
@@ -91,12 +91,6 @@ modern_sotu_result <-  modern_sotu_test|>
   rowwise() |>
   future_pmap(classify_text, .progress=T)
 ################
-
-####working transformation
-clean_list_column <- function(col) {
-  ifelse(lengths(col) > 0, sapply(col, \(x) toString(as.character(x))), NA_character_)
-}
-
 modern_sotu_estimates <-modern_sotu_test |>
   bind_cols(tibble(llmrating = modern_sotu_result)) |> 
   unnest(llmrating) |>
@@ -130,8 +124,8 @@ write.csv(modern_sotu_estimates, file="data/modern_sotu_estimates.csv", row.name
 
 modern_sotu <- read_csv("data/modern_sotu_estimates.csv")
 presparty <- read_csv("data/presparties.csv")
-#time series
 
+#time series
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |> 
   group_by(document_date) |>
