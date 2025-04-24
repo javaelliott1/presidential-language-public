@@ -1,23 +1,4 @@
 library(tidyverse)
-
-topicstance <-
-  tribble(~topic_name,         ~stance_index, ~stance,
-          # "healthcare",        1,             "The government should provide universal healthcare to all citizens.",
-          # "healthcare",        2,             "The government should only assist in healthcare costs.",
-          # "healthcare",        3,             "Only private entities should provide healthcare services.",
-          # 
-          # "environmentalism",  1,             "The environment needs to be protection via federal regulation.",
-          # "environmentalism",  2,             "Our natural resources should be tapped for economic growth.",
-          
-          
-  )
-
-
-write.csv(topicstance, file="data/statementtopics.csv", row.names=F)
-
-
-library(tibble)
-
 library(tibble)
 
 topicstance <- 
@@ -44,19 +25,20 @@ topicstance <-
                                                     This position assumes all medical decisions and financial risks are the responsibility of the consumer.
                                                     It reflects maximal economic freedom and full rejection of public responsibility in healthcare.",
           
-          "environmentalism_protect", 1,           "The federal government must impose and enforce environmental regulations to cap carbon dioxide emissions at no more than 350 ppm, prohibit the destruction of protected wetlands, and mandate renewable energy targets for all states.
-                                                    Agencies like the EPA should require impact assessments before any industrial land-use change.
-                                                    These rules must include fines for noncompliance, a national carbon pricing mechanism, and federal investment in biodiversity conservation projects.
-                                                    Conservation of clean drinking water, air quality, and wildlife corridors must be enforced with federal oversight.
-                                                    Industrial projects violating these protections are to be shut down or restructured regardless of economic impact.
-                                                    This position prioritizes ecological sustainability and regulatory intervention over short-term economic expansion.",
+          "environmentalism_protect", 1,           "The federal government must establish and enforce strong safeguards to conserve the nation’s natural resources. 
+                                                    This includes placing strict limits on pollution, protecting wetlands and wilderness areas from industrial development, and promoting the use of cleaner, sustainable energy sources.
+                                                    Public agencies must require careful environmental assessments before allowing large-scale land use changes that could degrade air, water, or ecosystems.
+                                                    Penalties should be applied to those who violate environmental laws, and national efforts should include investments in protecting biodiversity and ensuring access to clean water and healthy landscapes.
+                                                    Preserving the environment for future generations is a national duty that must not be compromised by short-term economic concerns. 
+                                                    Industrial activity that causes severe environmental harm should be halted or restructured, even at financial cost.
+                                                    This position places ecological stewardship and public health above unchecked economic expansion.",
           
-          "environmentalism_exploit", 2,           "Economic development policy should allow for unrestricted domestic extraction of coal, petroleum, natural gas, timber, and rare-earth minerals on public and private lands, including national reserves and offshore zones.
-                                                    Environmental regulations, such as the Clean Water Act and Endangered Species Act, should be suspended when they impede drilling, logging, or mining operations.
-                                                    Federal permits should be fast-tracked for large-scale industrial infrastructure, including pipelines and refineries.
-                                                    Conservation objectives should not interfere with strategic energy independence or GDP growth.
-                                                    The government should incentivize domestic production through tax credits, lease auctions, and infrastructure subsidies.
-                                                    This approach prioritizes short-term national economic output",
+          "environmentalism_exploit", 2,           "National economic strength requires full access to the country’s natural wealth. 
+                                                    Policies should support the unhindered development of domestic coal, oil, gas, timber, and mineral resources on both public and private lands, including protected reserves when necessary.
+                                                    Environmental restrictions that obstruct economic growth—such as those delaying or preventing logging, drilling, or mining—should be revised, waived, or eliminated.
+                                                    The government should streamline approvals for major industrial projects and offer financial incentives to stimulate resource extraction and infrastructure expansion.
+                                                    Energy independence and economic productivity must take precedence over conservation measures, especially when such measures hinder job creation or industrial competitiveness.
+                                                    This approach emphasizes rapid economic development, strategic use of domestic resources, and reduced regulatory burden.",
 )
 
 write.csv(topicstance, file="data/specified_statement_topics.csv", row.names=F)

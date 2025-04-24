@@ -10,32 +10,40 @@ presdata     <- read_csv("data/allpresdocuments.csv")
 
 #Schema Creation################################################################
 create_schema <- function(...){
-  type_object("An assessment of a text",
-    estimate_economic_freedom = type_integer("Please rate the provided text on a scale from -5 to 5 
-                                             where a score of -5 means strong support for minimal government regulation and high economic freedom (laissez-faire), 
-                                             and a score of 5 means strong support for government regulation and intervention in the economy.
-                                             DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint."
-                                            ),
-    estimate_moral_traditionalism = type_integer("Please rate the provided text on a scale from -5 to 5
-                                                 where a score of -5 means strong support for traditional moral values and social norms (e.g., religion, family structure, patriotism),
-                                                 and a score of 5 means strong support for moral pluralism and diverse lifestyles, values, and identities. 
-                                                 DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint."
+  type_object("An assessment of a text. Pay extra attention to the scoring criteria.",
+    estimate_economic_freedom = type_enum("Please rate the provided text on a scale from -5 to 5 
+                                             where a *score of negative 5* means strong support for minimal government regulation and high economic freedom (laissez-faire), 
+                                             and a *score of positive 5* means strong support for government regulation and intervention in the economy.
+                                             DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint.",
+                                          values = as.character(seq(-5, 5, by = 1)),
+                                          required=F
+                                          ),
+    estimate_moral_traditionalism = type_enum("Please rate the provided text on a scale from -5 to 5
+                                                 where a *score of negative 5* means strong support for traditional moral values and social norms (e.g., religion, family structure, patriotism),
+                                                 and a *score of positive 5* means strong support for moral pluralism and diverse lifestyles, values, and identities. 
+                                                 DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint.",
+                                                 values = as.character(seq(-5, 5, by = 1)),
+                                                 required=F
                                                  ),
     
-    estimate_isolationism = type_integer("Please rate the provided text on a scale from -5 to 5 
-                                         where a score of -5 means strong support for isolationism and limiting international engagement, 
-                                         and a score of 5 means strong support for internationalism and active global involvement. 
-                                         DO NOT return anything if uncertain due to vagueness in the text.  A 0 would imply a strongly neutral standpoint."
-                                        ),
+    estimate_isolationism = type_enum("Please rate the provided text on a scale from -5 to 5 
+                                         where a *score of negative 5* means strong support for isolationism and limiting international engagement, 
+                                         and a score of positive 5 means strong support for internationalism and active global involvement. 
+                                         DO NOT return anything if uncertain due to vagueness in the text.  A 0 would imply a strongly neutral standpoint.",
+                                        values = as.character(seq(-5, 5, by = 1)),
+                                        required=F
+                                      ),
     
-    estimate_stewardship = type_integer("Please rate the provided text on a scale from -5 to 5
-                                        where a score of 1 means strong support for short-term economic gain or exploitation of resources,
-                                        and a score of 5 means strong support for long-term stewardship, sustainability, and conservation of resources.
-                                        DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint."
+    estimate_stewardship = type_enum("Please rate the provided text on a scale from -5 to 5
+                                        where a *score of negative 5* means strong support for short-term economic gain or exploitation of resources,
+                                        and a *score of positive 5* means strong support for long-term stewardship, sustainability, and conservation of resources.
+                                        DO NOT return anything if uncertain due to vagueness in the text. A 0 would imply a strongly neutral standpoint.",
+                                     values = as.character(seq(-5, 5, by = 1)),
+                                     required=F
                                        ),
-    estimate_explanation = type_string("Justify your assessment in 1-2 sentences per estimate. 
-                                       Be specific about the language or ideas in the text that indicate the position on each scale."
-                                       ),
+    estimate_explanation = type_string("Justify your assessment per estimate in 4-5 sentence. 
+                                       Be specific about the language or ideas in the text that indicate the position on each scale.",
+                                       required=T),
     ...
   )
 }
@@ -101,7 +109,7 @@ modern_sotu_test <- presdata |>
 modern_sotu_result <-  modern_sotu_test|>
   rowwise() |>
   future_pmap(classify_text, .progress=T)
-#######################
+#create tester######################
 modern_sotu_estimates <-modern_sotu_test |>
   bind_cols(tibble(llmrating = modern_sotu_result)) |> 
   unnest(llmrating) |>
@@ -123,6 +131,8 @@ modern_sotu <- read_csv("data/multidim_modern_sotu_estimates.csv")
 presparty <- read_csv("data/presparties.csv")
 
 #time series
+
+#GOVT INVOLVEMENT#######################
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |>
   group_by(document_date) |>
@@ -131,31 +141,124 @@ modern_sotu |>
   ) |>
   ungroup() |>
   ggplot(aes(x=document_date,y=avg_stance,color=president_party)) + 
+  geom_hline(
+    yintercept = 0,
+    linetype   = "dashed",
+    color      = "dimgray"
+  ) + 
+  
+  annotate(
+    geom  = "text",
+    x     = ymd("1932-01-01"),
+    y     = 0 ,
+    label = "NEUTRAL",
+    color = "dimgray"
+  ) +
   geom_point() + 
-  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue")) +
-  facet_grid(topic ~ .)
+  scale_x_date(
+    name   = "",
+    labels = scales::date_format(format="%y"),# (abbrev, 2-number year),
+    breaks = seq(ymd("1932-01-01"),ymd("2016-12-01"),"4 years"),
+    limits = c(ymd("1934-01-01"),ymd("2016-01-01"))
+  )  +
+  scale_y_continuous(
+    name   = "Stance on Government Involvement",
+    limits = c(-5,5)
+  ) +
+  scale_color_manual(values = c("Republican" = "tomato", "Democratic" = "#00AEF3")) +
+  facet_grid(topic ~ .) + 
+  theme_minimal() + 
+  coord_cartesian() +
+  labs(
+    title = "Opinion on Government Involvement in Economy, Environmentalism, and Healthcare, 1930-2016",
+    subtitle = "Stance during State of the Union address on if government(yes+, no-) should be involved in topic"
+  )
 
-
+#ECONOMIC FREEDOM#######################
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |>
-  ggplot(aes(x=document_date,y=estimate_economic_freedom,color=president_party)) + 
+  group_by(document_date) |>
+  mutate(
+    estimate_mean_EC = mean(estimate_economic_freedom)
+  ) |>
+  ungroup() |>
+  ggplot(aes(x=document_date,y=estimate_mean_EC,color=president_party)) + 
+  geom_hline(
+    yintercept=0,
+    linetype='dashed',
+    color='dimgray'
+  ) +
   geom_point() + 
-  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue")) 
+  scale_y_continuous(
+    name   = "Stance on Economic Freedom",
+    limits = c(-5,5)
+  ) +
+  scale_color_manual(values = c("Republican" = "tomato", "Democratic" = "#00AEF3")) +
+  labs(
+    title = 'Opinion on minimal government regulation and high economic freedom'
+  )
 
+#MORAL TRADITIONALISM#######################
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |>
-  ggplot(aes(x=document_date,y=estimate_moral_traditionalism,color=president_party)) + 
-  geom_point() + 
-  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
+  group_by(document_date) |>
+  mutate(
+    estimate_mean_MT = mean(estimate_moral_traditionalism)
+  ) |>
+  ungroup() |>
+  ggplot(aes(x=document_date, y=estimate_mean_MT, color=president_party)) + 
+  geom_hline(
+    yintercept=0,
+    linetype='dashed',
+    color='dimgray'
+  ) +
+  geom_point() +
+  scale_y_continuous(
+    name   = "Stance on Moral Traditionalism",
+    limits = c(-5,5)
+  ) +
+  scale_color_manual(values = c("Republican" = "tomato", "Democratic" = "#00AEF3")) +
+  labs(
+    title = 'Opinion on traditional moral values and social norms (e.g., religion, family structure, patriotism) '
+  )
 
+#ISOLATIONISM#######################
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |>
-  ggplot(aes(x=document_date,y=estimate_isolationism,color=president_party)) + 
+  group_by(document_date) |>
+  mutate(
+    estimate_mean_IS = mean(estimate_isolationism)
+  ) |>
+  ggplot(aes(x=document_date,y=estimate_mean_IS,color=president_party)) + 
+  geom_hline(
+    yintercept=0,
+    linetype='dashed',
+    color='dimgray'
+  ) +
   geom_point() + 
-  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
+  scale_y_continuous(
+    name   = "Stance on Isolationism",
+    limits = c(-5,5)
+  ) +
+  scale_color_manual(values = c("Republican" = "tomato", "Democratic" = "#00AEF3"))
 
+#STEWARDSHIP#######################
 modern_sotu |>
   left_join(presparty,by=c("president"="president_name")) |>
-  ggplot(aes(x=document_date,y=estimate_stewardship,color=president_party)) + 
+  group_by(document_date) |>
+  mutate(
+    estimate_mean_ST = mean(estimate_stewardship)
+  ) |>
+  ggplot(aes(x=document_date,y=estimate_mean_ST,color=president_party)) + 
+  geom_hline(
+    yintercept=0,
+    linetype='dashed',
+    color='dimgray'
+  ) +
   geom_point() + 
-  scale_color_manual(values = c("Republican" = "red", "Democratic" = "blue"))
+  scale_y_continuous(
+    name   = "Stance on Long-Term Stewardship",
+    limits = c(-5,5)
+  ) +
+  scale_color_manual(values = c("Republican" = "tomato", "Democratic" = "#00AEF3"))
+

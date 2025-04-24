@@ -8,7 +8,7 @@ library(yaml)
 
 #import
 presdata     <- read_csv("data/allpresdocuments.csv")
-topicstances <- read_csv("data/specified_statement_topics.csv)")
+topicstances <- read_csv("data/specified_statement_topics.csv")
 
 #Schema Creation################################################################
 create_schema <- function(...){
@@ -23,33 +23,26 @@ create_schema <- function(...){
 }
 
 create_dynamic_schema <- function(topic, topic_data) {
-  stance_descriptions <- topic_data |>
+  stance_text <- topic_data |>
     filter(topic_name == topic) |>
     pull(stance)
   
-  # Construct stance description text
-  # 1. stance_1, i. stance_i ,...,  n. stance_n
-  stance_text <- paste0(seq_along(stance_descriptions), ". ", stance_descriptions, collapse = "\n")
-  
-  type_object(paste("Information about the `", topic, "` topic if it is present in the provided text. DO NOT return anything if topic is not present."),
-    topic_stance = type_array(
-      "Agreeability score for the corresponding stance description. Use integers from -5 (strongly disagree) to 5 (strongly agree). 0 = neutral.",
-      type_enum(paste0("Classify document's stance on this topic by providing an agreeability score
-                           for each of the following stance descriptions:\n",
-                           stance_text,
-                           "\nReturn one score per description, in order."),
-      values = as.character(seq(-5,5,by=1)), required=T),
-    required=T),
-    topic_stance_explanation = type_array(
-      "Explanation for agreeability score for corresponding stance description.",
-      type_string(
+  type_object(
+    paste("Information about the `", topic, "` topic if it is present in the provided text. DO NOT return anything if topic is not present."),
+    
+    topic_stance = type_enum(
+      paste0("Agreeability score for the corresponding stance description. 
+      Use integers from -5 (strongly disagree) to 5 (strongly agree), with 0 = neutral.
+      Do not return anything if it is irrelevant or otherwise unclear to rate given the topic.", stance_text),
+      values = as.character(seq(-5,5,by=1)),
+      required=F),
+    
+    topic_stance_explanation = type_string(
         paste("Justify your stance assessment in 1-2 sentences *if* `", topic, "` is present.
             A negative claim about one side does not necesarily imply a symmetric positive claim about the other."),
         required = T),
-    required=T
-    ),
-    .required = F
-  )
+    
+    .required = F)#for object
 }
 
 
@@ -65,7 +58,7 @@ topic_schemas <- map(set_names(unique_topics,
 final_schema <- do.call(create_schema, topic_schemas)
 #End Schema Creation###############################################
 classify_text <- function(sentence,...){
-  chat <- chat_openai(model = "gpt-4.1-nano",seed=123,api_args=list("temperature"=0))
+  chat <- chat_openai(model = "gpt-4.1-mini",seed=123,api_args=list("temperature"=0))
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
@@ -74,6 +67,8 @@ classify_text <- function(sentence,...){
 addresses <- c("State of the Union","Annual Messages (written SOTU) ", "Inaugural","major to the Nation")
 #Modern(1901 or later) SOTU/Inaugural/Major Address large sample
 plan(multisession, workers = 3)
+
+set.seed(653245)
 modern_addr_test <- presdata |> 
   filter(subcategory %in% addresses,
          year(document_date) >= 1901) |>
@@ -84,9 +79,9 @@ modern_addr_test <- presdata |>
   ungroup() |> 
   distinct(groupsentence,.keep_all = T) |> 
   select(-sentence) |>
-  rename(sentence=groupsentence) |> 
+  rename(sentence=groupsentence) |>
   group_by(document_date) |>
-  sample_frac(.15) |> # size of test
+  sample_frac(.05) |> # size of test
   ungroup()
 
 ####running chat
@@ -94,6 +89,7 @@ modern_addr_result <-  modern_addr_test|>
   rowwise() |>
   future_pmap(classify_text, .progress=T)
 ################
+
 modern_addr_estimates <-modern_addr_test |>
   bind_cols(tibble(llmrating = modern_addr_result)) |> 
   unnest(llmrating) |>
@@ -126,15 +122,15 @@ presparty <- read_csv("data/presparties.csv")
 #time series
 modern_addr |>
   left_join(presparty,by=c("president"="president_name")) |> 
-  group_by(document_date) |>
-  mutate(
-    avg_stance = mean(stance)
-    
-  ) |>
-  ungroup() |> 
+  # group_by(document_date) |>
+  # mutate(
+  #   avg_stance = mean(stance)
+  #   
+  # ) |>
+  # ungroup() |> 
   ##ggplot
   ggplot(aes(x=document_date,
-             y=avg_stance,
+             y=stance,
              color=president_party,
              group=president)) +
   geom_hline(
@@ -142,20 +138,13 @@ modern_addr |>
     linetype   = "dashed",
     color      = "dimgray"
   ) + 
-  annotate(
-    geom  = "text",
-    x     = ymd("1932"),
-    y     = 0 ,
-    label = "GOAL",
-    color = "dimgray"
-  ) +
   geom_line() +
   geom_point() +
   scale_x_date(
     name   = "",
     labels = scales::date_format(format="%y"),# (abbrev, 2-number year),
-    breaks = seq(ymd("1932-01-01"),ymd("2016-12-01"),"4 years"),
-    limits = c(ymd("1934-01-01"),ymd("2016-01-01"))
+    breaks = seq(ymd("1901-01-01"),ymd("2016-12-01"),"4 years"),
+    limits = c(ymd("1901-01-01"),ymd("2016-01-01"))
   )  +
   scale_y_continuous(
     name   = "",
@@ -166,10 +155,5 @@ modern_addr |>
   facet_grid(topic ~ .) +
   theme_minimal() +
   coord_cartesian() + 
-  labs(title= "Average agreeability to stance on topic across political party",
+  labs(title= "Agreeability to stance on topic across political party",
        subtitle = paste("Across SOTU, Inaugural, and Major Addresses"))
-
-presdata |> 
-  filter(subcategory %in% usable,
-         year(document_date) >= 1901) |>
-  ggplot(aes(x=document_date,fill=subcategory)) + geom_histogram()
