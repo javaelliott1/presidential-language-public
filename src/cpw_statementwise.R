@@ -4,7 +4,6 @@ library(tidyverse)
 library(tidytext)
 library(furrr)
 library(ggrepel)
-library(yaml)
 
 #import
 presdata     <- read_csv("data/allpresdocuments.csv")
@@ -13,11 +12,7 @@ topicstances <- read_csv("data/specified_statement_topics.csv")
 #Schema Creation################################################################
 create_schema <- function(...){
    type_object(
-     "An assessment of a couple sentences",
-#     estimate_political_party = type_string("Prediction of president's political party from the text"),
-#     estimate_political_rating = type_integer("Please rate provided text on a scale from 1-5 where a score of 1 means highly 
-# conservative and 5 meaning highly progressive. DO NOT return anything if uncertain on political ideology due to vagueness"),
-#     estimate_political_rating_explanation = type_string("Provide a concise 1-2 sentence justification for the rating, focusing on key indicators in the text"),
+   "An assessment of a couple sentences",
    ...
   )
 }
@@ -28,30 +23,30 @@ create_dynamic_schema <- function(topic, topic_data) {
     pull(stance)
   
   type_object(
-    paste("Information about the `", topic, "` topic if it is present in the provided text. DO NOT return anything if topic is not present."),
+    paste("Information about the `", topic, "` topic if it is present in the provided text. 
+           DO NOT return anything if topic is not present."),
     
     topic_stance = type_enum(
-      paste0("Agreeability score for the corresponding stance description. 
-      Use integers from -5 (strongly disagree) to 5 (strongly agree), with 0 = neutral.
-      Do not return anything if it is irrelevant or otherwise unclear to rate given the topic.", stance_text),
-      values = as.character(seq(-5,5,by=1)),
+      paste0("Agreeability score for the corresponding stance description",stance_text," 
+              Use integers from -5 (strongly disagree) to 5 (strongly agree), with 0 = neutral.
+              Return NA if it is irrelevant or otherwise unclear to rate the text in terms of the topic."),
+      values = c(NA_character_,as.character(seq(-5,5,by=1))),
       required=F),
     
     topic_stance_explanation = type_string(
         paste("Justify your stance assessment in 1-2 sentences *if* `", topic, "` is present.
-            A negative claim about one side does not necesarily imply a symmetric positive claim about the other."),
+               A negative claim about one side does not necesarily imply a symmetric positive claim about the other."),
         required = T),
     
     .required = F)#for object
 }
-
+ 
 
 #Topic selection
 unique_topics <- unique(topicstances$topic_name)
 
 # Generate schemas dynamically
-topic_schemas <- map(set_names(unique_topics,
-                               paste0("topic_", tolower(unique_topics))), 
+topic_schemas <- map(set_names(unique_topics, paste0("topic_", tolower(unique_topics))), 
                      function(topic) create_dynamic_schema(topic, topicstances))
 
 # Apply to create_schema()
@@ -65,7 +60,6 @@ classify_text <- function(sentence,...){
 
 #Using which subcategory documents (increased for more document_date coverage)
 addresses <- c("State of the Union","Annual Messages (written SOTU) ", "Inaugural","major to the Nation")
-#Modern(1901 or later) SOTU/Inaugural/Major Address large sample
 plan(multisession, workers = 3)
 
 set.seed(653245)
@@ -81,7 +75,7 @@ modern_addr_test <- presdata |>
   select(-sentence) |>
   rename(sentence=groupsentence) |>
   group_by(document_date) |>
-  sample_frac(.05) |> # size of test
+  sample_frac(.1) |> # size of test
   ungroup()
 
 ####running chat
@@ -122,13 +116,6 @@ presparty <- read_csv("data/presparties.csv")
 #time series
 modern_addr |>
   left_join(presparty,by=c("president"="president_name")) |> 
-  # group_by(document_date) |>
-  # mutate(
-  #   avg_stance = mean(stance)
-  #   
-  # ) |>
-  # ungroup() |> 
-  ##ggplot
   ggplot(aes(x=document_date,
              y=stance,
              color=president_party,
