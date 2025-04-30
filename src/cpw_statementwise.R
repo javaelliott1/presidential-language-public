@@ -94,7 +94,12 @@ walk(modern_addr_test_by_pres, function(pres_df) {
     bind_cols(tibble(llmrating = modern_addr_result)) |> 
     unnest(llmrating) |>
     unnest_wider(llmrating) |>
-    unnest_wider(starts_with("topic_"), names_sep = "_") |> 
+    unnest_wider(starts_with("topic_"), names_sep = "_")
+  
+  topic <- modern_addr_estimates |> select(last_col())
+  
+  if(!all(is.na(topic))) {
+  modern_addr_estimates <- modern_addr_estimates |>
     pivot_longer(
       cols = contains("topic_stance"),
       names_to = c('topic','temp'),
@@ -114,21 +119,31 @@ walk(modern_addr_test_by_pres, function(pres_df) {
     ) |> 
     select(-stance.y) |> 
     rename(stance = stance.x)
-  
+  }
   # Save per-year output
   write_csv(modern_addr_estimates, paste0("data/walkthrough/modern_addr_estimates_", pres_val, ".csv"))
 })
 
 ###############end data transformation##########################################
 
-modern_addr <- read_csv("data/modern_addr_estimates.csv")
+modern_addr <- list.files(path = "data/walkthrough/", 
+                          pattern = "^modern_addr.*\\.csv$", 
+                          full.names = TRUE) |> map_dfr(read_csv)
+
 presparty <- read_csv("data/presparties.csv")
 
-#time series
+#time series- Environmentalism
 modern_addr |>
   left_join(presparty,by=c("president"="president_name")) |> 
+  filter(stance !=0)|>
+  mutate(
+    document_date = ymd(document_date),
+  ) |> 
+  group_by(pid) |> #the 0s no longer represent unrelated script but "nothing-statements". or policies not stated
+  mutate(document_overall_stance = mean(stance,na.rm=T)) |> 
+  ungroup() |>
   ggplot(aes(x=document_date,
-             y=stance,
+             y=document_overall_stance,
              color=president_party,
              group=president)) +
   geom_hline(
