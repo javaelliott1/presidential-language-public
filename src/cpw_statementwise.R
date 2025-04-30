@@ -9,6 +9,7 @@ library(ggrepel)
 presdata     <- read_csv("data/allpresdocuments.csv")
 topicstances <- read_csv("data/specified_statement_topics.csv")
 
+topicstances <- topicstances |> filter(topic_name == "environmentalism_protect") #walkthrough test edit
 #Schema Creation################################################################
 create_schema <- function(...){
    type_object(
@@ -63,7 +64,7 @@ addresses <- c("State of the Union","Annual Messages (written SOTU) ", "Inaugura
 plan(multisession, workers = 3)
 
 set.seed(653245)
-modern_addr_test <- presdata |> 
+modern_addr_test_by_pres <- presdata |> 
   filter(subcategory %in% addresses,
          year(document_date) >= 1901) |>
   unnest_tokens(output = sentence, input = content, token = "sentences") |>
@@ -74,40 +75,50 @@ modern_addr_test <- presdata |>
   distinct(groupsentence,.keep_all = T) |> 
   select(-sentence) |>
   rename(sentence=groupsentence) |>
-  group_by(document_date) |>
-  sample_frac(.1) |> # size of test
-  ungroup()
+  group_by(president) |>
+  group_split()
 
-####running chat
-modern_addr_result <-  modern_addr_test|>
-  rowwise() |>
-  future_pmap(classify_text, .progress=T)
-################
+modern_addr_test_by_pres <- modern_addr_test_by_pres[-(1:8)]
+#walkthrough president-split test data
+walk(modern_addr_test_by_pres, function(pres_df) {
+  
+  pres_val <- pres_df$president[1]
+  
+  # Classify with LLM
+  modern_addr_result <- pres_df |> 
+    rowwise() |> 
+    future_pmap(classify_text, .progress = TRUE)
+  
+  # Process classification results
+  modern_addr_estimates <- pres_df |>
+    bind_cols(tibble(llmrating = modern_addr_result)) |> 
+    unnest(llmrating) |>
+    unnest_wider(llmrating) |>
+    unnest_wider(starts_with("topic_"), names_sep = "_") |> 
+    pivot_longer(
+      cols = contains("topic_stance"),
+      names_to = c('topic','temp'),
+      names_pattern = "topic_(.*)_topic_(.*)"
+    ) |> 
+    pivot_wider(
+      names_from = 'temp',
+      values_from = 'value'
+    ) |> 
+    unnest(c(stance, stance_explanation)) |> 
+    left_join(topicstances, by = c("topic" = "topic_name")) |> 
+    group_by(topic) |> 
+    mutate(
+      description = stance.y,
+      stance.x = as.numeric(stance.x),
+      stance_explanation = as.character(stance_explanation)
+    ) |> 
+    select(-stance.y) |> 
+    rename(stance = stance.x)
+  
+  # Save per-year output
+  write_csv(modern_addr_estimates, paste0("data/walkthrough/modern_addr_estimates_", pres_val, ".csv"))
+})
 
-modern_addr_estimates <-modern_addr_test |>
-  bind_cols(tibble(llmrating = modern_addr_result)) |> 
-  unnest(llmrating) |>
-  unnest_wider(llmrating) |>
-  unnest_wider(starts_with("topic_"), names_sep = "_") |> 
-  pivot_longer(
-    cols= contains("topic_stance"),
-    names_to=c('topic','temp'),
-    names_pattern = "topic_(.*)_topic_(.*)") |>
-  pivot_wider(
-              names_from='temp',
-              values_from='value') |> 
-  unnest(c(stance,stance_explanation)) |>
-  ##LEFT JOIN: inserting stance descriptions
-  left_join(topicstances,
-            by = c("topic" = "topic_name")) |> #,"index" = "stance_index")) |> 
-  group_by(topic) |> 
-  mutate(description = stance.y,
-         stance.x    = as.numeric(stance.x),
-         stance_explanation = as.character(stance_explanation)) |>
-  select(-stance.y) |>
-  rename(stance = stance.x)
-
-write.csv(modern_addr_estimates, file="data/modern_addr_estimates.csv", row.names=F)
 ###############end data transformation##########################################
 
 modern_addr <- read_csv("data/modern_addr_estimates.csv")
