@@ -58,7 +58,7 @@ classify_text <- function(sentence,...){
   list(chat$extract_data(sentence, type = final_schema, convert=F))
 }
 
-
+#######################Presidential Subcategory Walk############################## 
 #Using which subcategory documents (increased for more document_date coverage)
 addresses <- c("State of the Union","Annual Messages (written SOTU) ", "Inaugural","major to the Nation")
 plan(multisession, workers = 3)
@@ -78,7 +78,6 @@ modern_addr_test_by_pres <- presdata |>
   group_by(president) |>
   group_split()
 
-modern_addr_test_by_pres <- modern_addr_test_by_pres[-(1:8)]
 #walkthrough president-split test data
 walk(modern_addr_test_by_pres, function(pres_df) {
   
@@ -123,10 +122,73 @@ walk(modern_addr_test_by_pres, function(pres_df) {
   # Save per-year output
   write_csv(modern_addr_estimates, paste0("data/walkthrough/modern_addr_estimates_", pres_val, ".csv"))
 })
+###################### Remarks Walk ############################################
+
+set.seed(653245)
+modern_addr_test_by_remark <- presdata |> 
+  filter(category =="Remarks",
+         year(document_date) >= 1901) |>
+  unnest_tokens(output = sentence, input = content, token = "sentences") |>
+  mutate(group = (row_number() - 1) %/% 5 + 1) |>
+  group_by(group) |>
+  mutate(groupsentence = str_c(sentence, collapse = " ")) |>
+  ungroup() |> 
+  distinct(groupsentence,.keep_all = T) |> 
+  select(-sentence) |>
+  rename(sentence=groupsentence) |>
+  group_by(yr = year(document_date)) |>
+  group_split()
+
+modern_addr_test_by_remark_used <- modern_addr_test_by_remark[11:20]
+#walkthrough president-split test data
+plan(multisession, workers = 3)
+walk(modern_addr_test_by_remark_used, function(doc_df) {
+  doc_date <- doc_df$yr[1]
+  # Classify with LLM
+  modern_addr_result <- doc_df |> 
+    rowwise() |> 
+    future_pmap(classify_text, .progress = TRUE)
+  
+  print("ASKED CHAT")
+  # Process classification results
+  modern_addr_estimates <- doc_df |>
+    bind_cols(tibble(llmrating = modern_addr_result)) |> 
+    unnest(llmrating) |>
+    unnest_wider(llmrating) |>
+    unnest_wider(starts_with("topic_"), names_sep = "_")
+  
+  topic <- modern_addr_estimates |> select(last_col())
+  
+  if(!all(is.na(topic))) {
+    modern_addr_estimates <- modern_addr_estimates |>
+      pivot_longer(
+        cols = contains("topic_stance"),
+        names_to = c('topic','temp'),
+        names_pattern = "topic_(.*)_topic_(.*)"
+      ) |> 
+      pivot_wider(
+        names_from = 'temp',
+        values_from = 'value'
+      ) |> 
+      unnest(c(stance, stance_explanation)) |> 
+      left_join(topicstances, by = c("topic" = "topic_name")) |> 
+      group_by(topic) |> 
+      mutate(
+        description = stance.y,
+        stance.x = as.numeric(stance.x),
+        stance_explanation = as.character(stance_explanation)
+      ) |> 
+      select(-stance.y) |> 
+      rename(stance = stance.x)
+  }
+  # Save per-year output
+  write_csv(modern_addr_estimates, paste0("data/walkthrough/remarks/modern_addr_estimates_",doc_date, ".csv"))
+})
+
 
 ###############end data transformation##########################################
 
-modern_addr <- list.files(path = "data/walkthrough/", 
+modern_addr <- list.files(path = "data/walkthrough/remarks", 
                           pattern = "^modern_addr.*\\.csv$", 
                           full.names = TRUE) |> map_dfr(read_csv)
 
@@ -139,11 +201,11 @@ modern_addr |>
   mutate(
     document_date = ymd(document_date),
   ) |> 
-  group_by(pid) |> #the 0s no longer represent unrelated script but "nothing-statements". or policies not stated
-  mutate(document_overall_stance = mean(stance,na.rm=T)) |> 
-  ungroup() |>
+  #group_by(pid) |> #the 0s no longer represent unrelated script but "nothing-statements". or policies not stated
+  #mutate(document_overall_stance = mean(stance,na.rm=T)) |> 
+  #ungroup() |>
   ggplot(aes(x=document_date,
-             y=document_overall_stance,
+             y=stance,
              color=president_party,
              group=president)) +
   geom_hline(
@@ -151,7 +213,7 @@ modern_addr |>
     linetype   = "dashed",
     color      = "dimgray"
   ) + 
-  geom_line() +
+  geom_smooth(span=5,method=) +
   geom_point() +
   scale_x_date(
     name   = "",
@@ -170,3 +232,4 @@ modern_addr |>
   coord_cartesian() + 
   labs(title= "Agreeability to stance on topic across political party",
        subtitle = paste("Across SOTU, Inaugural, and Major Addresses"))
+
