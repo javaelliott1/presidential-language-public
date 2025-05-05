@@ -139,17 +139,18 @@ modern_addr_test_by_remark <- presdata |>
   group_by(yr = year(document_date)) |>
   group_split()
 
-modern_addr_test_by_remark_used <- modern_addr_test_by_remark[11:20]
+modern_addr_test_by_remark_used <- modern_addr_test_by_remark[21:31]
 #walkthrough president-split test data
 plan(multisession, workers = 3)
 walk(modern_addr_test_by_remark_used, function(doc_df) {
+  
   doc_date <- doc_df$yr[1]
+  
   # Classify with LLM
   modern_addr_result <- doc_df |> 
     rowwise() |> 
     future_pmap(classify_text, .progress = TRUE)
   
-  print("ASKED CHAT")
   # Process classification results
   modern_addr_estimates <- doc_df |>
     bind_cols(tibble(llmrating = modern_addr_result)) |> 
@@ -188,8 +189,9 @@ walk(modern_addr_test_by_remark_used, function(doc_df) {
 
 ###############end data transformation##########################################
 
-modern_addr <- list.files(path = "data/walkthrough/remarks", 
-                          pattern = "^modern_addr.*\\.csv$", 
+#change remarks/president subfolder for groupings
+modern_addr <- list.files(path = "data/walkthrough/remarks",
+                          pattern = "*.csv", 
                           full.names = TRUE) |> map_dfr(read_csv)
 
 presparty <- read_csv("data/presparties.csv")
@@ -213,7 +215,7 @@ modern_addr |>
     linetype   = "dashed",
     color      = "dimgray"
   ) + 
-  geom_smooth(span=5,method=) +
+  geom_smooth(span=5,method='lm',formula='y ~ 1') +
   geom_point() +
   scale_x_date(
     name   = "",
@@ -232,4 +234,3 @@ modern_addr |>
   coord_cartesian() + 
   labs(title= "Agreeability to stance on topic across political party",
        subtitle = paste("Across SOTU, Inaugural, and Major Addresses"))
-
