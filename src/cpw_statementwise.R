@@ -78,17 +78,17 @@ modern_addr_test_by_pres <- presdata |>
   group_by(president) |>
   group_split()
 
-#walkthrough president-split test data
+#walkthrough president-split test data for SOTUs + other
 walk(modern_addr_test_by_pres, function(pres_df) {
   
   pres_val <- pres_df$president[1]
   
-  # Classify with LLM
+  # classification
   modern_addr_result <- pres_df |> 
     rowwise() |> 
     future_pmap(classify_text, .progress = TRUE)
   
-  # Process classification results
+  # processing
   modern_addr_estimates <- pres_df |>
     bind_cols(tibble(llmrating = modern_addr_result)) |> 
     unnest(llmrating) |>
@@ -139,19 +139,22 @@ modern_addr_test_by_remark <- presdata |>
   group_by(yr = year(document_date)) |>
   group_split()
 
-modern_addr_test_by_remark_used <- modern_addr_test_by_remark[21:31]
-#walkthrough president-split test data
+#91,93,95,103 have the error issue.
+modern_addr_test_by_remark_used <- modern_addr_test_by_remark[c(91,93,95,103)]
+#walkthrough documentdate-split test data for REMARKS
+
 plan(multisession, workers = 3)
 walk(modern_addr_test_by_remark_used, function(doc_df) {
   
   doc_date <- doc_df$yr[1]
   
-  # Classify with LLM
+  #classification
   modern_addr_result <- doc_df |> 
     rowwise() |> 
-    future_pmap(classify_text, .progress = TRUE)
+    future_pmap(possibly(classify_text, otherwise = NA),
+                .progress = TRUE)
   
-  # Process classification results
+  #processing
   modern_addr_estimates <- doc_df |>
     bind_cols(tibble(llmrating = modern_addr_result)) |> 
     unnest(llmrating) |>
@@ -196,6 +199,11 @@ modern_addr <- list.files(path = "data/walkthrough/remarks",
 
 presparty <- read_csv("data/presparties.csv")
 
+
+modern_addr |>
+  select(-topic_environmentalism_protect_1,-stance_index,-description) |>
+  filter(abs(stance) > 4) |> View()
+
 #time series- Environmentalism
 modern_addr |>
   left_join(presparty,by=c("president"="president_name")) |> 
@@ -203,9 +211,6 @@ modern_addr |>
   mutate(
     document_date = ymd(document_date),
   ) |> 
-  #group_by(pid) |> #the 0s no longer represent unrelated script but "nothing-statements". or policies not stated
-  #mutate(document_overall_stance = mean(stance,na.rm=T)) |> 
-  #ungroup() |>
   ggplot(aes(x=document_date,
              y=stance,
              color=president_party,
@@ -216,7 +221,7 @@ modern_addr |>
     color      = "dimgray"
   ) + 
   geom_smooth(span=5,method='lm',formula='y ~ 1') +
-  geom_point() +
+  geom_point(alpha=0.1) +
   scale_x_date(
     name   = "",
     labels = scales::date_format(format="%y"),# (abbrev, 2-number year),
