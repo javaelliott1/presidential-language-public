@@ -204,6 +204,28 @@ modern_addr |>
   select(-topic_environmentalism_protect_1,-stance_index,-description) |>
   filter(abs(stance) > 4) |> View()
 
+#time series- Environmentalism word containers
+modern_addr |>
+  mutate(
+    has_issue = case_when(
+      str_detect(sentence," park ") ~ "park",
+      str_detect(sentence," deregulat") ~  "oil",
+      str_detect(sentence," restrict") ~ "restrict",
+      str_detect(sentence," foreign ") ~ "foreign",
+      str_detect(sentence," domestic ") ~ "domestic",
+      TRUE ~ NA_character_
+    )
+  ) |>
+  filter(!is.na(has_issue)) |> 
+  ggplot(aes(x=stance,fill=has_issue)) +
+  geom_histogram() + 
+  scale_x_continuous(
+    name   = "",
+    limits = c(-5,5),
+    breaks = seq(-5,5,by=1)
+  ) +
+  facet_grid(has_issue ~ . ) + 
+  theme_minimal()
 #time series- Environmentalism
 modern_addr |>
   left_join(presparty,by=c("president"="president_name")) |> 
