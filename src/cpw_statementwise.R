@@ -213,6 +213,7 @@ modern_addr |>
       str_detect(sentence," restrict") ~ "restrict",
       str_detect(sentence," foreign ") ~ "foreign",
       str_detect(sentence," domestic ") ~ "domestic",
+      str_detect(sentence," climate chang") ~ "cc",
       TRUE ~ NA_character_
     )
   ) |>
