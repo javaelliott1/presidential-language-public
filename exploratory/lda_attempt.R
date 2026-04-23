@@ -3,12 +3,12 @@ library(dotenv)
 library(tidyverse)
 library(tidytext)
 #library(topicmodels)
-
-source("src/anthropic_prompts.R")
-source("src/topic_clusters.R")
-
+dotenv::load_dot_env()
+my_api_key <- Sys.getenv("ANTHROPIC_API_KEY")
 #import
-presdata     <- read_csv("data/allpresdocuments.csv")
+presdata     <- read.csv("data/allpresdocuments.csv")
+source("exploratory/anthropic_prompts.R")
+source("exploratory/topic_clusters.R")
 
 #presidents <- c("Ronald Reagan", "Richard Nixon", "Bill Clinton", "George W. Bush", "Barack Obama")
 #
@@ -75,7 +75,6 @@ type_classifier <- type_object(
     "Label given to text. Consider all the rules given! Should be a one-word answer of the label choices given.",
   ),
   overall_agreeability  = type_string("Agreeability with the label, measured from 0 (Coin flip decision) to 1 (Definite decision). A 0.5 would be a confident response. No percentages."),
-  overall_explain       = type_string("Explanation to 'Why it isn't any other label'. Two sentences. Explanation to 'Why it is that label'. Two sentences. "),
   rank_labels = type_string("If the document goes over many topics with many opinions to label, here give rankings of the labels.
                             (e.g., Mostly Progressive, secondly Liberal, thirdly Centrist, some Unknown, not at all Conservative. not at all Far-Right. 
                              e.g., Mostly Centrist, Unknown). 'None' is a special, single-response here if the text is not clearly mentioning a political topic.")
@@ -85,7 +84,7 @@ type_classifier <- type_object(
 
 classify_presidential_content <- function(word,pres){
   chat <- ellmer::chat_anthropic(
-    model         = "claude-3-5-haiku-20241022",
+    model         = "claude-3-haiku-20240307",
     system_prompt = meta_prompt
   )
   

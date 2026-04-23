@@ -1,0 +1,64 @@
+#per document, i want to know each topic spoken.
+#for SOTUs & Addresses, have to break it up because they talk about a lot in the same speech.
+#for debates, have to break it up for that AND get who is speaking (care only about president).
+library(dotenv)
+library(tidyverse)
+library(ellmer)
+
+dotenv::load_dot_env()
+OPENAI_API_KEY <- Sys.getenv('OPENAI_API_KEY')
+
+pres <- read.csv('data/allpresdocuments.csv')
+pres <- pres |> #use modern presidents
+  mutate(
+    document_date = ymd_hms(document_date)
+  ) |> 
+  filter(document_date >= as_date("1933-03-04")) |> 
+  filter(president != "Herbert Hoover")
+################ what do I care about? ################
+
+modern_sotu <- pres |> 
+  filter(subcategory == 'State of the Union')
+
+modern_address <- pres |> 
+  filter(category == 'Address')
+
+modern_debate <- pres |> 
+  filter(category == "General Election")
+
+modern_texts <- bind_rows(modern_sotu,modern_address,modern_debate)
+
+################# split within-document by topic  ####################
+sys_prompt <- readLines("src/ID-topics-prompt.md", warn = FALSE)
+
+type_split_and_classify <- type_object(
+  "Split text into segments and classify each. Return at most 10 segments",
+  segments = type_array(
+    type_object(
+      start_hint = type_string(
+        "First 5–10 words appearing at the start of the segment (verbatim from input)"
+      ),
+      end_hint = type_string(
+        "Last 5–10 words appearing at the end of the segment (verbatim from input)"
+      ),
+      topic = type_string("Topic label")
+    )
+  )
+)
+
+
+chat = ellmer::chat_openai(
+    system_prompt = sys_prompt,
+    api_key       = OPENAI_API_KEY,
+    model         = 'gpt-5'
+)
+
+processed <- ellmer::batch_chat_structured(
+  chat,
+  prompts = as.list(modern_sotu$content),
+  type    = type_split_and_classify,
+  #max_active = 10
+  path    = 'data/ID-topics-tmp.json'
+)
+
+bind_cols(sample_prompts,processed) |> unnest(segments) |> View()

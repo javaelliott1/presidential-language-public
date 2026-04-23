@@ -8,7 +8,7 @@ healthcare_words <- c(
   "therap",
   "surger",
   "insurance")
-x
+
 healthcare_cluster <- paste(healthcare_words,collapse="|")
 
 foreign_affairs_terms <- c(
@@ -89,4 +89,5 @@ crime_political_terms <- c(
   "death penalti",
   "capital punish"
 )
+
 crime_cluster <- paste(crime_political_terms,collapse="|")
