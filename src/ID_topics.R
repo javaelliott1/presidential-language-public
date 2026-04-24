@@ -21,7 +21,9 @@ modern_sotu <- pres |>
   filter(subcategory == 'State of the Union')
 
 modern_address <- pres |> 
-  filter(category == 'Address')
+  filter(category == 'Address') |> 
+  filter(!(subcategory %in% 
+    c('State of the Union','at College Commencements','to Foreign Legislatures','to the UN General Assembly','Nomination Acceptance')))
 
 modern_debate <- pres |> 
   filter(category == "General Election")
@@ -50,15 +52,17 @@ type_split_and_classify <- type_object(
 chat = ellmer::chat_openai(
     system_prompt = sys_prompt,
     api_key       = OPENAI_API_KEY,
-    model         = 'gpt-5'
+    model         = 'gpt-5-mini'
 )
 
+#1-400 ON API WEBSITE TO DOWNLOAD.
+# TOKEN QUEUE MAKES BACKLOG
 processed <- ellmer::batch_chat_structured(
   chat,
-  prompts = as.list(modern_debate$content),
+  prompts = as.list(modern_address[1001:1500,]$content),
   type    = type_split_and_classify,
   #max_active = 10
-  path    = 'data/ID-topics-tmp-debate.json'
+  path    = 'data/ID-topics-tmp-address-4.json'
 )
 
 
