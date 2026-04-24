@@ -55,10 +55,21 @@ chat = ellmer::chat_openai(
 
 processed <- ellmer::batch_chat_structured(
   chat,
-  prompts = as.list(modern_sotu$content),
+  prompts = as.list(modern_debate$content),
   type    = type_split_and_classify,
   #max_active = 10
-  path    = 'data/ID-topics-tmp.json'
+  path    = 'data/ID-topics-tmp-debate.json'
 )
 
-bind_cols(sample_prompts,processed) |> unnest(segments) |> View()
+
+
+modern_sotu_topics <- bind_cols(modern_sotu,processed) |> 
+  unnest(segments) |> 
+  rowwise() |> 
+  mutate(
+    excerpt = str_extract(content, paste0(start_hint,".*?",end_hint))
+  ) |> 
+  ungroup()
+############# checking ############
+modern_sotu_topics |> sample_n(10) |> 
+  select(president,title,category,subcategory,document_date,excerpt,topic) |> View()
