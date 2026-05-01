@@ -9,21 +9,55 @@ dotenv::load_dot_env()
 OPENAI_API_KEY <- Sys.getenv('OPENAI_API_KEY')
 
 pres <- read.csv('data/allpresdocuments.csv')
-pres <- pres |> #use modern presidents
+recent_presidents <- read.csv('data/recent_presidencies.csv') |> 
+  as.data.frame() |> 
+  select(-X,-fetch_status,-fetch_error,-content_source,-content_checked_at,-url) |> 
+  rename(document_date = date) |> 
+  mutate(
+    document_date = mdy(document_date),
+    subcategory = case_when(
+      str_detect(title,'State of the Union') ~ "State of the Union",
+      str_detect(title,'Statement on') ~ "Statement",
+      str_detect(title,'Truth Social') ~ "Truth Social",
+      str_detect(title,'Inaugural Address') ~ "Inaugural",
+      str_detect(title,"Farewell Address") ~ "Farewell",
+      str_detect(title,'Debate') ~ 'Debate',
+      TRUE ~ NA),
+    category    = case_when(
+      str_detect(title,'Address|State of the Union|Truth|Tweet') ~ 'Address',
+      str_detect(title,'Statements') ~ "Statement",
+      str_detect(title,'Debate') ~ "Debate",
+      TRUE ~ NA)
+    )
+
+
+
+modern <- pres |> #use modern presidents
   mutate(
     document_date = ymd_hms(document_date)
   ) |> 
   filter(document_date >= as_date("1933-03-04")) |> 
-  filter(president != "Herbert Hoover")
-################ what do I care about? ################
+  filter(president != "Herbert Hoover") |>
+  bind_rows(recent_presidents) |> 
+  filter(!str_detect(title, "Joint Statement"))
 
-modern_sotu <- pres |> 
+################ what do I care about? ################
+modern_sotu <- modern |> 
   filter(subcategory == 'State of the Union')
 
-modern_address <- pres |> 
+
+modern_statements <- modern |> 
+  filter(category == 'Statement')
+
+
+
+
+modern_address <- modern |> 
   filter(category == 'Address') |> 
   filter(!(subcategory %in% 
-    c('State of the Union','at College Commencements','to Foreign Legislatures','to the UN General Assembly','Nomination Acceptance')))
+    c('State of the Union','at College Commencements',
+      'to Foreign Legislatures','to the UN General Assembly',
+      'Nomination Acceptance')))
 
 modern_debate <- pres |> 
   filter(category == "General Election")
@@ -48,21 +82,19 @@ type_split_and_classify <- type_object(
   )
 )
 
-
 chat = ellmer::chat_openai(
     system_prompt = sys_prompt,
     api_key       = OPENAI_API_KEY,
     model         = 'gpt-5-mini'
 )
 
-#1-400 ON API WEBSITE TO DOWNLOAD.
-# TOKEN QUEUE MAKES BACKLOG
+
 processed <- ellmer::batch_chat_structured(
   chat,
-  prompts = as.list(modern_address[1001:1500,]$content),
+  prompts = as.list(modern_address[501:600,]$content),
   type    = type_split_and_classify,
   #max_active = 10
-  path    = 'data/ID-topics-tmp-address-4.json'
+  path    = 'data/ID-topics-tmp-address-7.json'
 )
 
 
@@ -75,5 +107,21 @@ modern_sotu_topics <- bind_cols(modern_sotu,processed) |>
   ) |> 
   ungroup()
 ############# checking ############
-modern_sotu_topics |> sample_n(10) |> 
-  select(president,title,category,subcategory,document_date,excerpt,topic) |> View()
+
+path <- 'data/llm_output/.jsonl'
+
+t <- stream_in(file(path))
+t <- t$response$body |> 
+  select(output) |> 
+  unnest(output) |> 
+  filter(type == 'message') |> 
+  select(content) |> 
+  unnest(content) |> 
+  select(text) |> 
+  tibble()
+
+v <- bind_cols(modern_debate,t) |> 
+  mutate(parsed = map(text, \(x) fromJSON(x)$segments)) %>%
+  unnest(parsed) |> select(-text)
+
+

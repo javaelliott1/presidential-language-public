@@ -5,51 +5,23 @@ sotu <- read.csv('data/modern_sotu_full.csv') |>
     document_date = as_date(document_date)
   ) |> select(-X.1,-X)
 
-sotu |> 
-  mutate(year = year(document_date)) |>
-  count(president, year, topic) |>
-  group_by(president, year) |>
-  slice_max(n, n = 1, with_ties = FALSE) |>
-  ggplot(aes(x = year, y = president, fill = topic)) +
-  geom_tile(color = "white", linewidth = 0.3) +
-  scale_fill_manual(values = c(
-  "Other" = "grey85",
-  "Health" = "#1b9e77",
-  "Foreign Affairs" = "#d95f02",
-  "Crime" = "#7570b3",
-  "Environmental" = "#66a61e",
-  "Class" = "#e7298a"
-  )) +
-  labs(
-    title = "What each president emphasized over time",
-    x = NULL, y = NULL, fill = "Dominant topic"
-  ) +
-  theme_minimal(base_size = 12)
+presidential_order <- full |> 
+  select(president,document_date) |> 
+  group_by(president) |> 
+  mutate(document_date = as_date(document_date)) |> 
+  summarise(x = median(document_date)) |> 
+  arrange(x) |>
+  mutate(order = row_number())
 
-sotu |> 
-  rowwise() |> 
-  mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
-  ungroup() |> 
-  count(president, topic, framing_lenses) |>
-  group_by(president, topic) |>
-  mutate(share = n / sum(n)) |>
-  ggplot(aes(x = framing_lenses, y = fct_reorder(topic, share, .fun = max), fill = share)) +
-  geom_tile(color = "white") +
-  facet_wrap(~ president) + 
-  labs(
-    title = "How presidents framed the same topics differently",
-    x = "Framing lens",
-    y = "Topic",
-    fill = "Share"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+
 
 sotu |>
   rowwise() |> 
   mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
   ungroup() |> 
-  count(topic, emotion) |>
+  group_by(topic) |> 
+  count(emotion) |> 
+  ungroup() |> 
   ggplot(aes(x = emotion, y = topic, size = n, color = n)) +
   geom_point(alpha = 0.8) +
   scale_color_viridis_c() +
@@ -60,8 +32,8 @@ sotu |>
     size = "Count",
     color = "Count"
   ) +
-  theme_minimal(base_size = 12)
-
+  theme_minimal(base_size = 12) + 
+  theme(axis.text.x = element_text(angle = 45))
 
 sotu |> 
   rowwise() |> 
@@ -75,20 +47,50 @@ sotu |>
   scale_fill_viridis_c(labels = scales::percent) +
   theme_minimal()
 
-sotu %>%
-    rowwise() |> 
+full |> 
+  rowwise() |> 
   mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
   ungroup() |> 
   count(president, topic) %>%
   group_by(president) %>%
   mutate(share = n / sum(n)) %>%
-  ggplot(aes(x = president, y = share, fill = topic)) +
+  rowwise() |> 
+  mutate(
+    order = presidential_order[presidential_order$president == president,'order'] |> pull()
+  ) |>  ungroup() |> 
+  ggplot(aes(x = reorder(president,order), y = share, fill = topic)) +
   geom_col(position = "fill") +
   scale_y_continuous(labels = scales::percent) +
   labs(
     title = "Topic mix by president",
+    subtitle = "Across Public Addresses",
     x = NULL,
     y = "Share of excerpts",
     fill = "Topic"
   ) +
+  coord_flip() + 
   theme_minimal(base_size = 12)
+
+
+sotu |>
+  group_by(president) |> 
+  count(emotion) |> 
+  ungroup() |> 
+  rowwise() |> 
+  mutate(
+    order = presidential_order[presidential_order$president == president,'order'] |> pull()
+  ) |>  ungroup() |> 
+  ggplot(aes(x=reorder(president,order),y=n,fill=emotion)) + 
+  geom_col(position='fill') + coord_flip() + 
+  theme_minimal() + 
+  labs(
+    title = 'Emotional Share Across Presidents',
+    subtitle = "What the speaker wanted audience to feel",
+    x = "Share %",
+    y = 'President',
+    fill = 'Emotion'
+  )
+
+
+
+
