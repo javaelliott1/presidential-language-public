@@ -1,5 +1,7 @@
 # Presidential Language
-Analyzing presidential rhetoric from language materials.
+![APP](img/presidency-project.jpeg)
+
+Analyzing presidential rhetoric from presidential public addresses from the American Presidency Project.
 
 Two presidents may both speak about immigration, crime, health care, or war, but describe those topics through very different lenses. One may frame an issue as a matter of **security**; another may present it as a question of **governance**, **morality**, or **humanitarian concern**. The emotional tone can shift too: language can signal **urgency**, **reassurance**, **hope**, **pride**, or **fear**.
 
