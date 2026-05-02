@@ -48,27 +48,16 @@ Each segment must have exactly **one** topic label. Use only the following categ
 5. **Class**
   - Jobs, taxes, wages, unions, rich, poor, or things related to this.
 
-5. **Other** - Use **only if none of the above categories reasonably apply**
+5. **Immigration**
+  - Border control, visas, asylum, refugees, deportation, citizenship, migrant labor, or things related to the movement of people between countries and how governments manage and regulate it.
+
+6. **Other** - Use **only if none of the above categories reasonably apply**
 
 ---
 
 ### 5. Boundary Hints
 - `start_hint`: first 5–10 words of segment
 - `end_hint`: last 5–10 words of segment
-- Must be exact matches from the input
+- Must be **EXACT MATCHES** from the input. Do NOT change the text.
 
 ---
-
-### 6. Output Format
-Return a JSON object:
-
-```json
-{
-  "segments": [
-    {
-      "start_hint": "We are announcing today",
-      "end_hint": "thank you and God bless",
-      "topic": "Health"
-    }
-  ]
-}

@@ -11,8 +11,89 @@ library(ellmer)
 
 dotenv::load_dot_env()
 OPENAI_API_KEY <- Sys.getenv('OPENAI_API_KEY')
-excerpts <- read.csv('data/modern_sotu_topics.csv')
 
+segments <- list.files(path='data/',pattern='modern-texts-*',full.names=TRUE) |>
+  map_dfr(read.csv)
+
+extract_excerpts <- function(excerpts){
+  #filing down the errors of the first pass
+  e <- excerpts |> 
+  rowwise() |> 
+  mutate(
+    excerpt = str_extract(
+      content,
+      regex(
+        paste0(
+          str_escape(start_hint),
+          ".*?",
+          str_escape(end_hint)
+        ),
+        dotall = TRUE   # allows . to match newlines
+      )
+    )
+  ) |> 
+  mutate(
+    excerpt = if_else(is.na(excerpt),str_extract(
+      content,
+      regex(
+        paste0(
+          str_escape(substr(start_hint,1,10)),
+          ".*?",
+          str_escape(substr(end_hint,nchar(end_hint)-10,nchar(end_hint)))
+        ),
+        dotall = TRUE   # allows . to match newlines
+      )
+    ),excerpt)
+  ) |> 
+  mutate(
+    excerpt = if_else(is.na(excerpt),str_extract(
+      str_to_lower(content),
+      regex(
+        paste0(
+          str_escape(substr(str_to_lower(start_hint),1,10)),
+          ".*?",
+          str_escape(substr(str_to_lower(end_hint),nchar(end_hint)-10,nchar(end_hint)))
+        ),
+        dotall = TRUE   # allows . to match newlines
+      )
+    ),excerpt)
+  ) |> 
+  mutate(
+    excerpt = if_else(is.na(excerpt),str_extract(
+      str_to_lower(content),
+      regex(
+        paste0(
+          str_escape(substr(str_to_lower(start_hint),1,4)),
+          ".*?",
+          str_escape(substr(str_to_lower(end_hint),nchar(end_hint)-4,nchar(end_hint)))
+        ),
+        dotall = TRUE   # allows . to match newlines
+      )
+    ),excerpt)
+  ) |> 
+  mutate(
+    excerpt = if_else(is.na(excerpt),str_extract(
+      str_to_lower(content),
+      regex(
+        paste0(
+          str_escape(substr(str_to_lower(start_hint),1,4)),
+          ".*?",
+          str_escape(substr(str_to_lower(end_hint),nchar(end_hint)-6,nchar(end_hint)-1))
+        ),
+        dotall = TRUE   # allows . to match newlines
+      )
+    ),excerpt)
+  )
+
+
+  e[e$start_hint == e$end_hint,]$excerpt <- e[e$start_hint == e$end_hint,]$start_hint
+
+  e
+}
+
+excerpts <- extract_excerpts(segments)
+
+ 
 type_framing_emote <- type_object(
   "Analyze a short political excerpt and identify framing lenses and explicit emotional tone. Do not infer beyond explicitly supported language.",
   framing_lenses = type_array(
@@ -28,30 +109,21 @@ type_framing_emote <- type_object(
 )
 
 sys_fe_prompt <- readLines("src/frame-emote-prompt.md", warn = FALSE)
-sample_excerpts <- excerpts |> sample_n(10) |> select(president,category,document_date,title,excerpt,topic)
 
 chat = ellmer::chat_openai(
     system_prompt = sys_fe_prompt,
     api_key       = OPENAI_API_KEY,
-    model         = 'gpt-5.4-mini'
+    model         = 'gpt-5-mini-2025-08-07'
 )
 
 processed_FE <- ellmer::batch_chat_structured(
   chat,
-  prompts = as.list(excerpts$excerpt),
+  prompts = as.list(excerpts[3001:6297,]$excerpt),
   type    = type_framing_emote,
   #max_active = 10
-  path    = 'data/frame-emote-tmp.json'
+  path    = 'data/frame-emote-tmp-3001-6297.json'
 )
 
-modern_sotu_full <- bind_cols(excerpts,processed_FE) |> unnest(framing_lenses) |> unnest(emotion)
-
-
-
-modern_sotu_full |> 
-  filter(topic == 'Crime') |> 
-  ggplot(aes(x = framing_lenses,fill = emotion)) + 
-  geom_histogram(stat='count') + 
-  facet_wrap(. ~ president,scales='free_x') + 
-  theme_minimal() + 
-  theme(axis.text.x = element_text(angle = 45))
+bind_cols(excerpts[3001:6297,],processed_FE) |> 
+  unnest(framing_lenses) |> 
+  unnest(emotion) |> write.csv('data/frame-emote-3001-6297.csv')
