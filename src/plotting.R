@@ -1,6 +1,7 @@
 library(tidyverse)
 
-sotu <- read.csv('data/modern_sotu_full.csv') |> 
+full <- list.files('data/',pattern='frame-emote-.*.csv',full.names = TRUE) |> 
+  map_dfr(read.csv) |>  
   mutate(
     document_date = as_date(document_date)
   ) |> select(-X.1,-X)
@@ -13,9 +14,7 @@ presidential_order <- full |>
   arrange(x) |>
   mutate(order = row_number())
 
-
-
-sotu |>
+full |>
   rowwise() |> 
   mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
   ungroup() |> 
@@ -35,17 +34,6 @@ sotu |>
   theme_minimal(base_size = 12) + 
   theme(axis.text.x = element_text(angle = 45))
 
-sotu |> 
-  rowwise() |> 
-  mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
-  ungroup() |> 
-  count(topic, emotion) %>%
-  group_by(topic) %>%
-  mutate(share = n / sum(n)) %>%
-  ggplot(aes(emotion, topic, fill = share)) +
-  geom_tile(color = "white") +
-  scale_fill_viridis_c(labels = scales::percent) +
-  theme_minimal()
 
 full |> 
   rowwise() |> 
@@ -72,7 +60,7 @@ full |>
   theme_minimal(base_size = 12)
 
 
-sotu |>
+full |>
   group_by(president) |> 
   count(emotion) |> 
   ungroup() |> 
