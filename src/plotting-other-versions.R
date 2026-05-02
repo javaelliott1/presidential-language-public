@@ -87,7 +87,7 @@ plot1_data <- df |>
 
 p1 <- ggplot(plot1_data, aes(x = share, y = president, fill = frame_group)) +
   geom_col(width = 0.8) +
-  facet_wrap(~ topic_major, ncol = 2) +
+  facet_wrap(~ topic_major, ncol = 2,scales='free_y') +
   scale_x_continuous(labels = scales::percent_format()) +
   scale_fill_manual(values = frame_pal, drop = FALSE) +
   labs(
@@ -116,7 +116,7 @@ plot2_data <- df |>
 
 p2 <- ggplot(plot2_data, aes(x = share, y = president, fill = emotion)) +
   geom_col(width = 0.8) +
-  facet_wrap(~ topic_major, ncol = 2) +
+  facet_wrap(~ topic_major, ncol = 2,scales='free_y') +
   scale_x_continuous(labels = scales::percent_format()) +
   scale_fill_manual(values = emotion_pal, drop = FALSE) +
   labs(
