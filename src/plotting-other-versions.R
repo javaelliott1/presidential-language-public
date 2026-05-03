@@ -225,8 +225,8 @@ p4 <- ggplot(pca_scores, aes(x = PC1, y = PC2)) +
   labs(
     title = "Which presidents sound rhetorically distinct?",
     subtitle = "PCA on each presidency's topic-frame-emotion profile; distance from the center marks rhetorical distinctiveness",
-    x = paste0("PC1 (", round(var_explained[1], 1), "% of variance)"),
-    y = paste0("PC2 (", round(var_explained[2], 1), "% of variance)"),
+    x = "PC1 (Crime & Immigration Focused, Ignoring Class)",
+    y = "PC2 (Class-focused)",
     caption = "Each point is a presidency represented by the share of excerpts in each topic x framing x emotion combination."
   ) +
   theme_minimal(base_size = 12)
@@ -246,23 +246,23 @@ loadings_df <- as_tibble(pca_fit$rotation[, 1:4], rownames = "feature") |>
 # Top positive and negative loadings for PC1
 pc1_top_pos <- loadings_df |>
   arrange(desc(PC1)) |>
-  slice_head(n = 15)
+  slice_head(n = 5)
 
 pc1_top_neg <- loadings_df |>
   arrange(PC1) |>
-  slice_head(n = 15)
+  slice_head(n = 5)
 
 # Top positive and negative loadings for PC2
 pc2_top_pos <- loadings_df |>
   arrange(desc(PC2)) |>
-  slice_head(n = 15)
+  slice_head(n = 5)
 
 pc2_top_neg <- loadings_df |>
   arrange(PC2) |>
-  slice_head(n = 15)
+  slice_head(n = 5)
 
-loadings_df |>
-  slice_max(abs_PC1, n = 20) |>
+
+bind_rows(pc1_top_pos,pc1_top_neg) |> 
   mutate(
     label = paste(topic_major, frame_group, emotion, sep = " | "),
     label = fct_reorder(label, PC1)
@@ -278,8 +278,7 @@ loadings_df |>
   ) +
   theme_minimal(base_size = 12)
 
-loadings_df |>
-  slice_max(abs_PC2, n = 20) |>
+bind_rows(pc2_top_pos,pc2_top_neg) |> 
   mutate(
     label = paste(topic_major, frame_group, emotion, sep = " | "),
     label = fct_reorder(label, PC2)
