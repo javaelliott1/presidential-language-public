@@ -7,7 +7,7 @@ Two presidents may both speak about immigration, crime, health care, or war, but
 
 This project is about measuring those differences systematically.
 
-I use presidential documents segmented into topic-level excerpts, then label each excerpt with three things:
+Presidential documents are first segmented into topic excerpts with ChatGPT-5.4 mini. The documents collected are well-suited for this segmentation since speeches like these are crafted in clear arguments. Then ChatGPT-5.4 is run again, separately on each segment to avoid global document context, to label each excerpt with three things:
 
 1. **Topic**  
    What the excerpt is about.
@@ -26,13 +26,18 @@ That lets us move past a simple question like, *“What did this president talk 
 
 ## Results
 
+### Emotions Across Topics
+![Emotions across topics including all presidencies](img/emotion-topic-relation.png)
+
+Which emotions most commonly appear with which topics. Urgency is popular, most likely since in public addresses a president is calling for or announcing something to be done. 
+
 ### Framing by topic, across presidencies
-![Framing by topic across presidencies](img/frame-topics-per-pres.png)
+![Framing by topic across presidencies](img/topic-per-pres.png)
 
 Presidents often return to the same broad topics, but the framing can differ substantially from one presidency to the next.
 
 ### Emotional intent by presidency
-![Emotional intent by presidency](img/emotional-intent-per-pres.png)
+![Emotional intent by presidency](img/emotion-per-pres.png)
 
 This figure highlights the emotional profile of each presidency. Some rely more heavily on reassurance or hope, while others lean more into urgency, pride, or sadness.
 
