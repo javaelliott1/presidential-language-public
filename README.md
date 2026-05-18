@@ -57,7 +57,7 @@ This figure highlights the emotional profile of each presidency. Some rely more 
 ![Emotional intent by topic](img/emotional-intent-per-topic.png)
 
 The framing-emotion pairs for each topic provide an overall summary of how all the presidents spoke about these topics. For example, having to do with the environment, it's intuitive that there exists a humanitarian-urgency-reassurance pair. For topics like crime, we can look at the anger-moral pair, and believe this may be coming from 'War on Crime' discussion from Nixon, Reagan, Clinton, and Trump.
-### A Map of Rhetorical Similarity
+
 ### A Map of Rhetorical Similarity
 ![Map of presidential rhetoric](img/pres-mapping.png)
 
@@ -79,6 +79,7 @@ The resulting layout should be read as a **map of rhetorical similarity**:
 Because the visualization is based on averaged presidential profiles, each point represents an overall communicative style for a presidency rather than individual speeches. Labels highlight presidencies that appear most distinct from the overall distribution.
 
 One notable pattern is that recent presidencies, particularly Trump and Biden, appear more separated from earlier administrations. This likely reflects a combination of factors, including shifts in communication channels and the types of public statements included in the dataset. As a result, their rhetorical profiles may capture a somewhat different mix of communication contexts compared to earlier presidencies.
+
 ---
 
 ## Why this is useful
