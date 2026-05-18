@@ -108,7 +108,7 @@ type_framing_emote <- type_object(
   )
 )
 
-sys_fe_prompt <- readLines("src/frame-emote-prompt.md", warn = FALSE)
+sys_fe_prompt <- readLines("prompts/frame-emote-prompt.md", warn = FALSE)
 
 chat = ellmer::chat_openai(
     system_prompt = sys_fe_prompt,

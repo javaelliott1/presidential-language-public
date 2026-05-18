@@ -63,7 +63,7 @@ modern_texts <- bind_rows(
 )
 
 ################# split within-document by topic  ####################
-sys_prompt <- readLines("src/ID-topics-prompt.md", warn = FALSE)
+sys_prompt <- readLines("prompts/ID-topics-prompt.md", warn = FALSE)
 
 type_split_and_classify <- type_object(
   "Return ONE JSON object per input. Split text into at most 10 segments and classify each segment.",
