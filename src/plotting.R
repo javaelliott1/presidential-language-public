@@ -1,4 +1,5 @@
 library(tidyverse)
+library(forcats)
 
 full <- list.files('data/',pattern='frame-emote-.*.csv',full.names = TRUE) |> 
   map_dfr(read.csv) |>  
@@ -14,28 +15,66 @@ presidential_order <- full |>
   arrange(x) |>
   mutate(order = row_number())
 
+emotion_order <-  c(
+  "hope","optimism","reassurance","pride","urgency","sadness","frustration","anger","fear"
+)
+emotion_colors <- c(
+  reassurance = "#009E73",#
+  hope        = "#CC79A7",#
+  fear        = "#0072B2",
+  optimism    = "#E69F00", # 
+  urgency     = "#D55E00",
+  pride       = "#F0E442", # 
+  frustration = "#7F7F7F",
+  sadness     = "#56B4E9",
+  anger       = "#000000"  
+)
+
 full |>
-  rowwise() |> 
-  mutate(topic = if_else(str_detect(topic,"Foreign Affairs"),"Foreign Affairs",topic)) |> 
-  ungroup() |> 
-  group_by(topic) |> 
-  count(emotion) |> 
-  ungroup() |> 
-  ggplot(aes(x = emotion, y = topic, size = n, color = n)) +
-  geom_point() +
-  scale_color_viridis_c() +
-  scale_size_continuous(range = c(3, 12)) +
+  mutate(
+    topic = if_else(
+      str_detect(topic, "Foreign Affairs"),
+      "Foreign Affairs",
+      topic
+    ),
+    emotion = fct_relevel(emotion, emotion_order)
+  ) |>
+  count(topic, emotion) |>
+  ggplot(aes(x = emotion, y = topic)) +
+
+  geom_point(
+    aes(size = n, color = emotion),
+    alpha = 0.9
+  ) +
+
+  scale_color_manual(
+    values = emotion_colors,
+    guide = "none"
+  ) +
+
+  scale_size_area(
+    max_size = 12,
+    name = "Count"
+  ) +
+
+  guides(
+    size = guide_legend(
+      override.aes = list(alpha = 0.9)
+    )
+  ) +
+
   labs(
     title = "Which Emotions Appear with Which Topics?",
-    subtitle = 'Across Public Addresses like Inaugural, Farewell, Fireside Chats, Saturday Radios & Social Media Posts',
+    subtitle = "Across Public Addresses like Inaugural, Farewell, Fireside Chats, Saturday Radios & Social Media Posts",
     x = "Emotion",
     y = "Topic",
-    size = "Count",
-    color = "Count"
+    size = "Count"
   ) +
-  theme_minimal(base_size = 12) + 
-  theme(axis.text.x = element_text(angle = 45))
-
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 30, hjust = 1),
+    legend.position = "right"
+  )
 
 full |> 
   rowwise() |> 
